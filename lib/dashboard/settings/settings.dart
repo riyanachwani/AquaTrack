@@ -372,7 +372,7 @@ class _ProfileHeader extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 30,
-              backgroundColor: AppColors.coral,
+              backgroundColor: AppColors.sun,
               child: Text(initial,
                   style: text.headlineSmall?.copyWith(color: Colors.white)),
             ),

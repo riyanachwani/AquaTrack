@@ -52,7 +52,7 @@ class _WaterIntakeInfoPageState extends State<WaterIntakeInfoPage> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(32),
               gradient: const LinearGradient(
-                colors: AppColors.headerGradient,
+                colors: [AppColors.lagoon, AppColors.lagoonDeep],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),

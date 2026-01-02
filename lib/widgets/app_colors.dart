@@ -1,35 +1,42 @@
 import 'package:flutter/material.dart';
 
-/// AquaTrack's "Iris & Coral" palette: a deep iris violet for water and
-/// progress, warm coral for actions, mint for goals met, on a soft lilac
-/// white (light) or a midnight indigo (dark).
+/// AquaTrack's "Lagoon" palette. The water itself carries the colour: a
+/// turquoise that deepens towards the bottom of the glass, on a pale foam
+/// background by day and a deep abyss teal at night. A warm sun yellow is
+/// kept for the few moments worth celebrating, like a goal reached.
 class AppColors {
   const AppColors._();
 
-  // Brand
-  static const iris = Color(0xFF5B4BDB);
-  static const irisLight = Color(0xFF8E7CFF);
-  static const irisDeep = Color(0xFF2E2378);
-  static const coral = Color(0xFFFF6F61);
-  static const coralSoft = Color(0xFFFFE3DF);
-  static const mint = Color(0xFF2EC4A6);
-  static const ink = Color(0xFF1E1A3C);
+  // Water
+  static const turquoise = Color(0xFF2BD9C6);
+  static const lagoon = Color(0xFF0B8F94);
+  static const lagoonDeep = Color(0xFF07626C);
+  static const lagoonInk = Color(0xFF066A70);
 
   // Light surfaces
-  static const lilacWhite = Color(0xFFFBFAFF);
-  static const lilacMist = Color(0xFFF3F0FE);
-  static const lilacCard = Color(0xFFECE8FC);
-  static const mutedInk = Color(0xFF5D5980);
-  static const outlineLight = Color(0xFFD4CFEE);
+  static const foam = Color(0xFFEFF8F5);
+  static const shell = Color(0xFFFFFFFF);
+  static const mist = Color(0xFFDDEFEA);
+  static const ink = Color(0xFF06292D);
+  static const mutedInk = Color(0xFF4C6B6D);
+  static const hairline = Color(0xFFC6DDD8);
 
   // Dark surfaces
-  static const midnight = Color(0xFF121027);
-  static const midnightRaised = Color(0xFF1B1838);
-  static const midnightCard = Color(0xFF26214A);
-  static const mutedLilac = Color(0xFFABA6D1);
-  static const outlineDark = Color(0xFF3B3566);
+  static const abyss = Color(0xFF031A1E);
+  static const deep = Color(0xFF07272C);
+  static const deepRaised = Color(0xFF0C353B);
+  static const glow = Color(0xFF7FF2E3);
+  static const mutedFoam = Color(0xFF8FB5B2);
+  static const hairlineDark = Color(0xFF1C4A50);
 
-  /// Gradient used for the water, headers and the splash screen.
-  static const waterGradient = [Color(0xFF7A68F5), iris];
-  static const headerGradient = [iris, irisDeep];
+  // Accents
+  static const sun = Color(0xFFFFCF3F);
+  static const alert = Color(0xFFE5484D);
+
+  /// Water from its surface down to the bottom of the glass.
+  static const waterLight = [Color(0xFF45E3CF), Color(0xFF0B8F94)];
+  static const waterDark = [Color(0xFF2CCFBE), Color(0xFF055661)];
+
+  static List<Color> water(Brightness brightness) =>
+      brightness == Brightness.dark ? waterDark : waterLight;
 }

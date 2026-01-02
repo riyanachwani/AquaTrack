@@ -30,7 +30,7 @@ class AppLogo extends StatelessWidget {
         gradient: onDark
             ? null
             : const LinearGradient(
-                colors: AppColors.waterGradient,
+                colors: AppColors.waterLight,
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight),
         color: onDark ? Colors.white.withValues(alpha: 0.18) : null,
@@ -49,7 +49,7 @@ class AppLogo extends StatelessWidget {
               width: size * 0.16,
               height: size * 0.16,
               decoration: const BoxDecoration(
-                  color: AppColors.coral, shape: BoxShape.circle),
+                  color: AppColors.sun, shape: BoxShape.circle),
             ),
           ),
         ],
@@ -88,7 +88,7 @@ class BubbleBackdrop extends StatelessWidget {
       child: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: AppColors.headerGradient,
+            colors: [AppColors.lagoon, AppColors.lagoonDeep],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -119,7 +119,7 @@ class _BubblePainter extends CustomPainter {
       canvas.drawCircle(
           Offset(x * size.width, y * size.height), r * unit * 1.4, paint);
     }
-    final coral = Paint()..color = AppColors.coral.withValues(alpha: 0.85);
+    final coral = Paint()..color = AppColors.sun.withValues(alpha: 0.85);
     canvas.drawCircle(
         Offset(size.width * 0.14, size.height * 0.24), unit * 0.035, coral);
   }
@@ -251,7 +251,7 @@ class AuthShell extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      backgroundColor: AppColors.irisDeep,
+      backgroundColor: AppColors.lagoonDeep,
       body: BubbleBackdrop(
         child: SafeArea(
           bottom: false,

@@ -101,7 +101,7 @@ class _HeroRing extends StatelessWidget {
               value: 0.68,
               strokeWidth: 16,
               strokeCap: StrokeCap.round,
-              color: AppColors.coral,
+              color: AppColors.sun,
               backgroundColor: Colors.white.withValues(alpha: 0.16),
             ),
           ),

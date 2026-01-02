@@ -349,11 +349,11 @@ class _WaterRing extends StatelessWidget {
                       child: WaveWidget(
                         config: CustomConfig(
                           gradients: [
-                            [AppColors.irisLight, AppColors.iris],
+                            [AppColors.turquoise, AppColors.lagoon],
                             [
-                              AppColors.waterGradient.first
+                              AppColors.waterLight.first
                                   .withValues(alpha: 0.7),
-                              AppColors.irisDeep,
+                              AppColors.lagoonDeep,
                             ],
                           ],
                           durations: [3500, 5000],

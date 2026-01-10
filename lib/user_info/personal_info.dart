@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:aquatrack/utils/hydration_calculator.dart';
 
 TextEditingController heightController = TextEditingController();
 TextEditingController weightController = TextEditingController();
@@ -22,53 +23,23 @@ class PersonalInfoPage extends StatefulWidget {
     FirebaseAuth auth = await FirebaseAuth.instance;
     User? user = auth.currentUser;
     if (user != null) {
-      //Weight * 30
-      double waterIntake = double.parse(weightController.text) * 30;
-      log("Initial water intake: $waterIntake");
-
-      // Height adjustment: if height > 175 cm for males or > 165 cm for females, add 250-500 ml
-      if ((selectedGender == 'Male' &&
-              double.parse(heightController.text) > 175) ||
-          (selectedGender == 'Female' &&
-              double.parse(heightController.text) > 165)) {
-        waterIntake += 300; // Adding 300 ml for users with the specified height
-        log("Height adjustment: ${selectedGender} with height ${heightController.text} cm added 300 ml");
-      } else {
-        log("Height adjustment: No height-related addition applied for ${selectedGender} with height ${heightController.text} cm");
-      }
-
-// Gender adjustment: if Male, multiply water intake by 1.2 (20% added)
-      if (selectedGender == 'Male') {
-        waterIntake = waterIntake * 1.2;
-        log("Selected gender = Male, so water intake is multiplied by 1.2. New water intake: $waterIntake");
-      } else {
-        log("Gender adjustment: No gender-related multiplication applied as selected gender is ${selectedGender}");
-      }
-
-      // Activity level: Adjust water intake based on physical activity minutes
-      int activityMinutes = int.parse(activityController.text);
-      log("Parsed activity level: $activityMinutes"); // Log to confirm the value
-
-      if (activityMinutes > 60) {
-        // For users with more than 60 minutes of activity, add extra 500 ml
-        waterIntake += 500;
-        log("Activity adjustment (more than 60 minutes, 500 ml added): $waterIntake");
-      } else if (activityMinutes >= 30) {
-        // Changed condition here
-        // For users with 30-60 minutes of activity, add extra 300 ml
-        waterIntake += 300;
-        log("Activity adjustment (30-60 minutes, 300 ml added): $waterIntake");
-      } else {
-        log("No activity adjustment applied");
-      }
+      final weight = double.parse(weightController.text.trim());
+      final height = double.parse(heightController.text.trim());
+      final activityMinutes = int.parse(activityController.text.trim());
+      final waterIntake = HydrationCalculator.recommendedIntake(
+        weightKg: weight,
+        heightCm: height,
+        gender: selectedGender,
+        activityMinutes: activityMinutes,
+      );
 
       log("Final water intake: $waterIntake"); // Final check for water intake value
 
       FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-        'Age': int.parse(ageController.text),
+        'Age': int.parse(ageController.text.trim()),
         'Gender': selectedGender,
-        'Height': double.parse(heightController.text),
-        'Weight': double.parse(weightController.text),
+        'Height': height,
+        'Weight': weight,
         'Activity': activityMinutes,
         'Recommended Water Intake': waterIntake,
       });

@@ -1,4 +1,6 @@
+import 'package:aquatrack/services/auth_service.dart';
 import 'package:aquatrack/utils/routes.dart';
+import 'package:aquatrack/utils/validators.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
@@ -15,10 +17,9 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   bool _isPasswordVisible = false;
-  bool isEmail = false;
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _nameController = TextEditingController();
+  final _authService = AuthService();
   bool _isLoggedIn = false;
   final _formKey = GlobalKey<FormState>();
 
@@ -47,7 +48,7 @@ class _LoginPageState extends State<LoginPage> {
     showDialog(
         context: context,
         builder: (context) => AlertDialog(
-              title: const Text("Error in registration"),
+              title: const Text("Couldn't log in"),
               content: Text(message, style: TextStyle(fontSize: 16)),
               actions: [
                 TextButton(
@@ -58,61 +59,21 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void moveToPersonalInfo(BuildContext context) async {
-    if (_formKey.currentState!.validate()) {
-      try {
-        User? user = await signInWithEmail(
-          name: _nameController.text,
-          email: _emailController.text,
-          password: _passwordController.text,
-          context: context,
-        );
-        if (user != null) {
-          await _saveLoginStatus(true);
-          Navigator.pushReplacementNamed(context, MyRoutes.profileSetupRoute);
-        } else {
-          _showAlertDialog("Error in Signing In. Try Again");
-        }
-      } catch (e) {
-        print("Error $e");
-      }
-    }
-  }
-
-  static Future<User?> signInWithEmail({
-    required String name,
-    required String email,
-    required String password,
-    required BuildContext context,
-  }) async {
-    FirebaseAuth auth = FirebaseAuth.instance;
+    if (!_formKey.currentState!.validate()) return;
     try {
-      UserCredential userCredential = await auth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
+      final user = await _authService.signIn(
+        email: _emailController.text,
+        password: _passwordController.text,
       );
-
-// Get the newly created user's ID
-      String userId = userCredential.user!.uid;
-
-      // Create a new document in the 'users' collection with the user's ID
-      await FirebaseFirestore.instance.collection('users').doc(userId).set({
-        'Name': name,
-        'Email': email,
-      });
-
-      return userCredential.user;
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'user-not-found') {
-        print("No user found for that email.");
-      } else if (e.code == 'wrong-password') {
-        print("Wrong password provided for that user.");
-      } else {
-        print("Error signing in. Check the email and password again.");
-      }
-      return null;
+      await _saveLoginStatus(true);
+      final complete = await _authService.isProfileComplete(user.uid);
+      if (!context.mounted) return;
+      Navigator.pushReplacementNamed(context,
+          complete ? MyRoutes.dashboardRoute : MyRoutes.profileSetupRoute);
+    } on AuthFailure catch (e) {
+      _showAlertDialog(e.message);
     } catch (e) {
-      print("Error $e");
-      return null;
+      _showAlertDialog("Couldn't sign in. Please try again.");
     }
   }
 
@@ -365,15 +326,8 @@ class _LoginPageState extends State<LoginPage> {
       padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: TextFormField(
         controller: _emailController,
-        validator: (value) {
-          if (value == null || value.isEmpty) {
-            return 'Please enter an email';
-          } else if (isEmail &&
-              !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
-            return 'Please enter a valid email';
-          }
-          return null;
-        },
+        validator: Validators.email,
+        keyboardType: TextInputType.emailAddress,
         decoration: InputDecoration(
           contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 15),
           fillColor: Colors.white,
@@ -402,14 +356,7 @@ class _LoginPageState extends State<LoginPage> {
       child: TextFormField(
         controller: _passwordController,
         obscureText: !_isPasswordVisible,
-        validator: (value) {
-          if (value == null || value.isEmpty) {
-            return 'Please enter a password';
-          } else if (value.length < 6) {
-            return 'Password should be at least 6 characters';
-          }
-          return null;
-        },
+        validator: Validators.loginPassword,
         decoration: InputDecoration(
           contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 15),
           fillColor: Colors.white,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:aquatrack/utils/hydration_calculator.dart';
+import 'package:aquatrack/utils/validators.dart';
 
 TextEditingController heightController = TextEditingController();
 TextEditingController weightController = TextEditingController();
@@ -115,12 +116,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                       TextFormField(
                         keyboardType: TextInputType.number,
                         controller: ageController,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return "Please enter your age";
-                          }
-                          return null;
-                        },
+                        validator: Validators.age,
                         decoration: InputDecoration(
                           contentPadding: EdgeInsets.symmetric(
                               horizontal: 20, vertical: 15),
@@ -139,17 +135,10 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                       ),
                       SizedBox(height: 25),
                       TextFormField(
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
                         controller: weightController,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return "Please enter your weight";
-                          } else if (!RegExp(r'^\d+(\.\d+)?$')
-                              .hasMatch(value)) {
-                            return "Enter valid weight(in kgs)";
-                          }
-                          return null;
-                        },
+                        validator: Validators.weight,
                         decoration: InputDecoration(
                           contentPadding: EdgeInsets.symmetric(
                               horizontal: 20, vertical: 15),
@@ -168,14 +157,10 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                       ),
                       SizedBox(height: 25),
                       TextFormField(
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
                         controller: heightController,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return "Please enter your height";
-                          }
-                          return null;
-                        },
+                        validator: Validators.height,
                         decoration: InputDecoration(
                           contentPadding: EdgeInsets.symmetric(
                               horizontal: 20, vertical: 15),
@@ -196,12 +181,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                       TextFormField(
                         keyboardType: TextInputType.number,
                         controller: activityController,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return "Please enter your daily activity time in minutes";
-                          }
-                          return null;
-                        },
+                        validator: Validators.activityMinutes,
                         decoration: InputDecoration(
                           contentPadding: EdgeInsets.symmetric(
                               horizontal: 20, vertical: 15),

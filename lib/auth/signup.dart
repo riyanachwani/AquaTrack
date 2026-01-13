@@ -1,4 +1,6 @@
+import 'package:aquatrack/services/auth_service.dart';
 import 'package:aquatrack/utils/routes.dart';
+import 'package:aquatrack/utils/validators.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -21,6 +23,7 @@ class _SignupPageState extends State<SignupPage> {
   final _passwordController = TextEditingController();
   final _nameController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  final _authService = AuthService();
   bool _isLoggedIn = false;
 
   void initState() {
@@ -59,55 +62,22 @@ class _SignupPageState extends State<SignupPage> {
             ));
   }
 
-static Future<User?> SignInWithEmail(
-      {required String name,
-      required String email,
-      required String password,
-      required BuildContext context}) async {
-    FirebaseAuth auth = await FirebaseAuth.instance;
-    try {
-      UserCredential userCredential = await auth.createUserWithEmailAndPassword(
-          email: email, password: password);
-      String userId = userCredential.user!.uid;
-      await FirebaseFirestore.instance.collection('users').doc(userId).set({
-        'Name': name,
-        'Email': email,
-        'profileSetupComplete': false,
-      });
-      return userCredential.user;
-    } on FirebaseException catch (e) {
-      if (e.code == 'weak-password') {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('The password provided is too weak.')));
-      } else if (e.code == 'email-already-in-use') {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('The account already exists for that email.')));
-      } else {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.code)));
-      }
-    }
-  }
-
   void moveToPersonalInfo(BuildContext context) async {
-    if (_formKey.currentState!.validate()) {
-      try {
-        User? user = await SignInWithEmail(
-          name: _nameController.text,
-          email: _emailController.text,
-          password: _passwordController.text,
-          context: context,
-        );
-        if (user != null) {
-          await _saveLoginStatus(true);
-          Navigator.pushReplacementNamed(context, MyRoutes.profileSetupRoute);
-          print("Is logged in: $_isLoggedIn");
-        } else {
-          _showAlertDialog("Error in Signing up. Try Again");
-        }
-      } catch (e) {
-        log("Error $e");
-      }
+    if (!_formKey.currentState!.validate()) return;
+    try {
+      await _authService.signUp(
+        name: _nameController.text,
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+      await _saveLoginStatus(true);
+      if (!context.mounted) return;
+      Navigator.pushReplacementNamed(context, MyRoutes.profileSetupRoute);
+    } on AuthFailure catch (e) {
+      _showAlertDialog(e.message);
+    } catch (e) {
+      log("Sign up failed: $e");
+      _showAlertDialog("Couldn't create your account. Please try again.");
     }
   }
 
@@ -356,15 +326,9 @@ static Future<User?> SignInWithEmail(
       padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: TextFormField(
         controller: controller,
-        validator: (value) {
-          if (value == null || value.isEmpty) {
-            return 'Please enter ${isEmail ? 'an email' : 'a name'}';
-          } else if (isEmail &&
-              !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
-            return 'Please enter a valid email';
-          }
-          return null;
-        },
+        validator: isEmail ? Validators.email : Validators.name,
+        keyboardType:
+            isEmail ? TextInputType.emailAddress : TextInputType.name,
         decoration: InputDecoration(
           contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 15),
           fillColor: Colors.white,
@@ -393,14 +357,7 @@ static Future<User?> SignInWithEmail(
       child: TextFormField(
         controller: _passwordController,
         obscureText: !_isPasswordVisible,
-        validator: (value) {
-          if (value == null || value.isEmpty) {
-            return 'Please enter a password';
-          } else if (value.length < 6) {
-            return 'Password should be at least 6 characters';
-          }
-          return null;
-        },
+        validator: Validators.newPassword,
         decoration: InputDecoration(
           contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 15),
           fillColor: Colors.white,

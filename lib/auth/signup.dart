@@ -3,10 +3,7 @@ import 'package:aquatrack/utils/routes.dart';
 import 'package:aquatrack/utils/validators.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:developer';
 
 class SignupPage extends StatefulWidget {
@@ -84,36 +81,15 @@ class _SignupPageState extends State<SignupPage> {
   
   Future<void> GoogleRegister() async {
     try {
-      final GoogleSignIn googleSignIn = GoogleSignIn();
-      await googleSignIn.signOut();
-
-      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
-      if (googleUser != null) {
-        final GoogleSignInAuthentication googleAuth =
-            await googleUser.authentication;
-        final credential = GoogleAuthProvider.credential(
-          accessToken: googleAuth.accessToken,
-          idToken: googleAuth.idToken,
-        );
-
-        final UserCredential userCredential =
-            await FirebaseAuth.instance.signInWithCredential(credential);
-        User? user = userCredential.user;
-
-        if (user != null) {
-          await FirebaseFirestore.instance
-              .collection('users')
-              .doc(user.uid)
-              .set({
-            'Name': user.displayName ?? "",
-            'Email': user.email ?? "",
-          });
-          await _saveLoginStatus(true);
-          Navigator.pushReplacementNamed(context, MyRoutes.profileSetupRoute);
-        }
-      }
-    } catch (e) {
-      log("Error during Google Sign-In: $e");
+      final user = await _authService.signInWithGoogle();
+      if (user == null) return; // Picker closed
+      await _saveLoginStatus(true);
+      final complete = await _authService.isProfileComplete(user.uid);
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(context,
+          complete ? MyRoutes.dashboardRoute : MyRoutes.profileSetupRoute);
+    } on AuthFailure catch (e) {
+      _showAlertDialog(e.message);
     }
   }
 

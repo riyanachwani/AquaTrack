@@ -1,6 +1,7 @@
 import 'package:aquatrack/utils/auth_errors.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 /// Thrown by [AuthService] with a message that is safe to show on screen.
 class AuthFailure implements Exception {
@@ -69,6 +70,41 @@ class AuthService {
           'Your account was created, but saving your profile failed. Please log in again.');
     } catch (_) {
       throw const AuthFailure('Couldn\'t create your account. Please try again.');
+    }
+  }
+
+  /// Signs in with a Google account. Returns `null` if the user closes the
+  /// account picker. A profile document is only created the first time, so
+  /// signing in again never wipes a finished profile.
+  Future<User?> signInWithGoogle() async {
+    final googleSignIn = GoogleSignIn();
+    try {
+      // Start fresh so the account picker is always shown.
+      await googleSignIn.signOut();
+      final account = await googleSignIn.signIn();
+      if (account == null) return null;
+
+      final googleAuth = await account.authentication;
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+      final user = (await _auth.signInWithCredential(credential)).user!;
+
+      final ref = _userDoc(user.uid);
+      final snapshot = await ref.get();
+      if (!snapshot.exists) {
+        await ref.set({
+          'Name': user.displayName ?? '',
+          'Email': user.email ?? '',
+          'profileSetupComplete': false,
+        });
+      }
+      return user;
+    } on FirebaseAuthException catch (e) {
+      throw AuthFailure(AuthErrors.message(e.code));
+    } catch (_) {
+      throw const AuthFailure('Google sign-in didn\'t finish. Please try again.');
     }
   }
 

@@ -3,7 +3,6 @@ import 'package:aquatrack/utils/routes.dart';
 import 'package:aquatrack/utils/validators.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -17,29 +16,7 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _authService = AuthService();
-  bool _isLoggedIn = false;
   final _formKey = GlobalKey<FormState>();
-
-  @override
-  void initState() {
-    super.initState();
-    _checkLoginStatus();
-  }
-
-  Future<void> _saveLoginStatus(bool isLoggedIn) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('isLoggedIn', isLoggedIn);
-  }
-
-  Future<void> _checkLoginStatus() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _isLoggedIn = prefs.getBool('_isLoggedIn') ?? false;
-    });
-    if (_isLoggedIn) {
-      Navigator.pushReplacementNamed(context, MyRoutes.profileSetupRoute);
-    }
-  }
 
   void _showAlertDialog(String message) {
     showDialog(
@@ -62,7 +39,6 @@ class _LoginPageState extends State<LoginPage> {
         email: _emailController.text,
         password: _passwordController.text,
       );
-      await _saveLoginStatus(true);
       final complete = await _authService.isProfileComplete(user.uid);
       if (!context.mounted) return;
       Navigator.pushReplacementNamed(context,
@@ -78,7 +54,6 @@ class _LoginPageState extends State<LoginPage> {
     try {
       final user = await _authService.signInWithGoogle();
       if (user == null) return; // Picker closed
-      await _saveLoginStatus(true);
       final complete = await _authService.isProfileComplete(user.uid);
       if (!mounted) return;
       Navigator.pushReplacementNamed(context,

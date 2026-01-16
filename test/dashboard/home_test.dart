@@ -28,6 +28,20 @@ Future<void> pumpHome(WidgetTester tester, FakeHydrationRepository repo) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
+/// Scrolls past the glass and the shelf to today's log.
+Future<void> showLog(WidgetTester tester) async {
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+/// Taps a container on the shelf, by its name.
+Future<void> pour(WidgetTester tester, String label) async {
+  await tester.tap(find.text(label.toUpperCase()));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -49,34 +63,33 @@ void main() {
     ]);
     await pumpHome(tester, repo);
 
-    expect(find.textContaining('Riya'), findsOneWidget);
-    expect(find.text('50%'), findsOneWidget);
-    expect(find.text('1,000 ml to go'), findsOneWidget);
+    // Text under the water is drawn twice: once above it, once under it.
+    expect(find.textContaining('Riya'), findsWidgets);
+    expect(find.text('1,000'), findsWidgets);
+    expect(find.textContaining('50%'), findsWidgets);
+    expect(find.text('1,000 ml to go'), findsWidgets);
+    await showLog(tester);
     expect(find.text('Bottle'), findsOneWidget);
   });
 
   testWidgets('shows an empty state with no drinks', (tester) async {
     await pumpHome(tester, FakeHydrationRepository());
+    expect(find.textContaining('0%'), findsWidgets);
+    await showLog(tester);
     expect(find.text('No drinks yet today'), findsOneWidget);
-    expect(find.text('0%'), findsOneWidget);
   });
 
-  testWidgets('adding a drink from the sheet saves it and updates the total',
-      (tester) async {
+  testWidgets('tapping a container on the shelf logs it', (tester) async {
     final repo = FakeHydrationRepository();
     await pumpHome(tester, repo);
 
-    await tester.tap(find.text('Add drink'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('250 ml'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await pour(tester, 'Glass');
 
     expect(repo.today, hasLength(1));
     expect(repo.today.single.ml, 250);
-    expect(find.text('1,750 ml to go'), findsOneWidget);
-    expect(find.text('Glass'), findsWidgets);
+    expect(find.text('1,750 ml to go'), findsWidgets);
+    await showLog(tester);
+    expect(find.text('Glass'), findsOneWidget);
   });
 
   testWidgets('a failed save takes the drink back off the list',
@@ -84,15 +97,11 @@ void main() {
     final repo = FakeHydrationRepository(failWrites: true);
     await pumpHome(tester, repo);
 
-    await tester.tap(find.text('Add drink'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('500 ml'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await pour(tester, 'Bottle');
 
-    expect(find.text('No drinks yet today'), findsOneWidget);
     expect(find.textContaining("Couldn't save that drink"), findsOneWidget);
+    await showLog(tester);
+    expect(find.text('No drinks yet today'), findsOneWidget);
   });
 
   testWidgets('swiping a drink away deletes it', (tester) async {
@@ -105,6 +114,7 @@ void main() {
           loggedAt: DateTime.now()),
     ]);
     await pumpHome(tester, repo);
+    await showLog(tester);
 
     await tester.drag(find.text('Bottle'), const Offset(-600, 0));
     await tester.pump();
@@ -112,6 +122,6 @@ void main() {
 
     expect(repo.today, isEmpty);
     expect(find.text('Removed 500 ml'), findsOneWidget);
-    expect(find.text('0%'), findsOneWidget);
+    expect(find.text('No drinks yet today'), findsOneWidget);
   });
 }

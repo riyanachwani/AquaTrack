@@ -159,8 +159,8 @@ class _WaterPainter extends CustomPainter {
     ).createShader(Rect.fromLTRB(0, top - 20, size.width, size.height));
     // A paler wave behind the main one gives the surface some depth.
     canvas.drawPath(
-      surface.path(size, shift: 2.1, scale: 0.8),
-      Paint()..color = colors.first.withValues(alpha: 0.35),
+      surface.path(size, shift: 2.1, scale: 0.6),
+      Paint()..color = colors.first.withValues(alpha: 0.22),
     );
     canvas.drawPath(surface.path(size), Paint()..shader = shader);
     // A few rising bubbles, fixed so the frame is stable.
@@ -212,7 +212,12 @@ class GraduationScale extends StatelessWidget {
     this.goalColor,
     this.label,
     this.alignRight = false,
+    this.drawGoal = true,
   });
+
+  /// Draw the dashed goal line. Turn off to only keep the goal's number
+  /// out of the way of a line drawn elsewhere.
+  final bool drawGoal;
 
   /// The amount at the very top of the box.
   final double topMl;
@@ -238,6 +243,7 @@ class GraduationScale extends StatelessWidget {
         style: style,
         label: label ?? (ml) => ml.round().toString(),
         alignRight: alignRight,
+        drawGoal: drawGoal,
       ),
     );
   }
@@ -254,8 +260,10 @@ class _ScalePainter extends CustomPainter {
     required this.style,
     required this.label,
     required this.alignRight,
+    required this.drawGoal,
   });
 
+  final bool drawGoal;
   final double topMl;
   final double? goalMl;
   final double minorMl;
@@ -290,13 +298,14 @@ class _ScalePainter extends CustomPainter {
       final major = (ml % majorMl).abs() < 0.5;
       final len = major ? 22.0 : 10.0;
       canvas.drawLine(Offset(x0, y), Offset(x0 + dir * len, y), tick);
-      if (major) {
+      final nearGoal = goalMl != null && (ml - goalMl!).abs() < minorMl * 1.5;
+      if (major && !nearGoal) {
         _text(canvas, label(ml), Offset(x0 + dir * 28, y),
             style.copyWith(color: color));
       }
     }
     final goal = goalMl;
-    if (goal != null && goal > 0 && goal < topMl) {
+    if (drawGoal && goal != null && goal > 0 && goal < topMl) {
       final y = _y(size, goal);
       final paint = Paint()
         ..color = goalColor

@@ -8,13 +8,14 @@ import 'package:aquatrack/services/hydration_repository.dart';
 import 'package:aquatrack/utils/daily_progress.dart';
 import 'package:aquatrack/utils/reminder_planner.dart';
 import 'package:aquatrack/utils/reminder_settings.dart';
-import 'package:aquatrack/widgets/app_colors.dart';
+import 'package:aquatrack/widgets/water.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:wave/config.dart';
-import 'package:wave/wave.dart';
 
+/// Today, drawn as the inside of a measuring glass: the screen fills with
+/// water as drinks are logged, with millilitre markings up the side and a
+/// dashed line at the goal. Containers sit on a shelf below, one tap each.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -106,10 +107,10 @@ class _HomePageState extends State<HomePage> {
   String get _greeting {
     final hour = DateTime.now().hour;
     final part = hour < 12
-        ? 'Good morning'
+        ? 'Morning'
         : hour < 17
-            ? 'Good afternoon'
-            : 'Good evening';
+            ? 'Afternoon'
+            : 'Evening';
     return _name.isEmpty ? part : '$part, $_name';
   }
 
@@ -157,231 +158,254 @@ class _HomePageState extends State<HomePage> {
     }
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final remaining = DailyProgress.remaining(currentIntake, recommendedIntake);
-    final goalMet = remaining == 0;
-    final next = _nextSip;
-    final ml = NumberFormat.decimalPattern();
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        children: [
-          Text(DateFormat('EEEE, d MMMM').format(DateTime.now()),
-              style: text.labelLarge?.copyWith(color: scheme.onSurfaceVariant)),
-          const SizedBox(height: 4),
-          Text(_greeting, style: text.headlineMedium),
-          const SizedBox(height: 24),
-          Center(
-            child: _WaterRing(
-              percent: currentIntakePercentage,
-              caption:
-                  goalMet ? 'Goal reached' : '${ml.format(remaining)} ml to go',
+    return LayoutBuilder(builder: (context, constraints) {
+      final heroHeight =
+          (constraints.maxHeight - _Shelf.height).clamp(440.0, 720.0);
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            SizedBox(
+              height: heroHeight,
+              child: _Glass(
+                totalMl: currentIntake,
+                goalMl: recommendedIntake,
+                percent: currentIntakePercentage,
+                greeting: _greeting,
+                nextSip: _nextSip,
+              ),
             ),
-          ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              _Stat(
-                  label: 'Drunk',
-                  value: '${ml.format(currentIntake.round())} ml',
-                  color: scheme.primary),
-              const SizedBox(width: 10),
-              _Stat(
-                  label: 'Goal',
-                  value: '${ml.format(recommendedIntake.round())} ml',
-                  color: scheme.tertiary),
-              const SizedBox(width: 10),
-              _Stat(
-                  label: 'Drinks',
-                  value: '${waterRecords.length}',
-                  color: scheme.secondary),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            decoration: BoxDecoration(
-              color: goalMet
-                  ? scheme.tertiary.withValues(alpha: 0.14)
-                  : scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                    goalMet
-                        ? Icons.emoji_events_rounded
-                        : Icons.notifications_active_outlined,
-                    color: goalMet ? scheme.tertiary : scheme.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    goalMet
-                        ? 'You hit today\'s goal. Nice work!'
-                        : next == null
-                            ? 'No more drinks planned before bedtime.'
-                            : 'Next drink around ${next.label}, about ${next.ml} ml',
-                    style: text.bodyMedium?.copyWith(
-                        color: goalMet
-                            ? scheme.onSurface
-                            : scheme.onPrimaryContainer),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: scheme.secondary,
-              foregroundColor: scheme.onSecondary,
-            ),
-            onPressed: () => _openWaterIntakeModal(context),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Add drink'),
-          ),
-          const SizedBox(height: 28),
-          Row(
-            children: [
-              Expanded(child: Text('Today\'s drinks', style: text.titleLarge)),
-              if (waterRecords.isNotEmpty)
-                Text('${waterRecords.length} logged',
-                    style: text.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ItemListView(items: waterRecords, onDelete: _deleteDrink),
-          if (waterRecords.isNotEmpty)
+            _Shelf(onPour: (size) => _addDrink(size.image, size.ml)),
             Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text('Swipe a drink to the left to remove it.',
-                  textAlign: TextAlign.center,
-                  style:
-                      text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(child: Text("TODAY'S LOG", style: text.labelMedium)),
+                  if (waterRecords.isNotEmpty)
+                    Text(
+                        '${waterRecords.length} '
+                        '${waterRecords.length == 1 ? 'drink' : 'drinks'}',
+                        style: text.labelMedium
+                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                ],
+              ),
             ),
-        ],
-      ),
-    );
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
+              child: ItemListView(items: waterRecords, onDelete: _deleteDrink),
+            ),
+          ],
+        ),
+      );
+    });
   }
+}
 
-  void _openWaterIntakeModal(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      builder: (sheetContext) {
-        final text = Theme.of(sheetContext).textTheme;
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Add a drink', style: text.titleLarge),
-                const SizedBox(height: 16),
-                GridView.count(
-                  crossAxisCount: 3,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.95,
-                  children: [
-                    for (final size in DrinkSize.presets)
-                      _DrinkOption(
-                        size: size,
-                        onTap: () {
-                          Navigator.pop(sheetContext);
-                          _addDrink(size.image, size.ml);
-                        },
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+/// The glass that fills as the day goes on.
+class _Glass extends StatelessWidget {
+  const _Glass({
+    required this.totalMl,
+    required this.goalMl,
+    required this.percent,
+    required this.greeting,
+    required this.nextSip,
+  });
+
+  final double totalMl;
+  final double goalMl;
+  final int percent;
+  final String greeting;
+  final PlannedSip? nextSip;
+
+  @override
+  Widget build(BuildContext context) {
+    // Leave headroom above the goal, and keep room when the goal is passed.
+    final topMl =
+        [goalMl * 1.2, totalMl * 1.08, 1000.0].reduce((a, b) => a > b ? a : b);
+    return WaterScene(
+      level: totalMl / topMl,
+      builder: (context, wet) => _GlassContent(
+        wet: wet,
+        totalMl: totalMl,
+        goalMl: goalMl,
+        topMl: topMl,
+        percent: percent,
+        greeting: greeting,
+        nextSip: nextSip,
+      ),
     );
   }
 }
 
-/// Today's progress as water filling a circle inside a coral ring.
-class _WaterRing extends StatelessWidget {
-  const _WaterRing({required this.percent, required this.caption});
+class _GlassContent extends StatelessWidget {
+  const _GlassContent({
+    required this.wet,
+    required this.totalMl,
+    required this.goalMl,
+    required this.topMl,
+    required this.percent,
+    required this.greeting,
+    required this.nextSip,
+  });
 
+  final bool wet;
+  final double totalMl;
+  final double goalMl;
+  final double topMl;
   final int percent;
-  final String caption;
+  final String greeting;
+  final PlannedSip? nextSip;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final fill = (percent / 100).clamp(0.0, 1.0);
-    return SizedBox(
-      width: 260,
-      height: 260,
-      child: Stack(
-        alignment: Alignment.center,
+    final strong = wet ? Colors.white : scheme.onSurface;
+    final soft =
+        wet ? Colors.white.withValues(alpha: 0.82) : scheme.onSurfaceVariant;
+    final ml = NumberFormat.decimalPattern();
+    final remaining = DailyProgress.remaining(totalMl, goalMl);
+    final goalMet = remaining == 0 && totalMl > 0;
+    return LayoutBuilder(builder: (context, box) {
+      final goalY = box.maxHeight * (1 - goalMl / topMl);
+      return Stack(
         children: [
-          SizedBox.expand(
-            child: CircularProgressIndicator(
-              value: fill,
-              strokeWidth: 12,
-              strokeCap: StrokeCap.round,
-              color: scheme.secondary,
-              backgroundColor: scheme.surfaceContainerHigh,
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: 80,
+            child: GraduationScale(
+              topMl: topMl,
+              goalMl: goalMl,
+              drawGoal: false,
+              minorMl: topMl > 4000 ? 250 : 100,
+              majorMl: topMl > 4000 ? 1000 : 500,
+              color: soft.withValues(alpha: wet ? 0.7 : 0.55),
+              alignRight: true,
+              label: (v) => ml.format(v.round()),
             ),
           ),
-          Container(
-            width: 216,
-            height: 216,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: scheme.primaryContainer.withValues(alpha: 0.6),
+          // The goal, as a dashed line across the glass.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: goalY - 1,
+            height: 2,
+            child: CustomPaint(painter: _DashPainter(strong)),
+          ),
+          Positioned(
+            left: 24,
+            top: goalY - 26,
+            child: Text('GOAL  ${ml.format(goalMl.round())} ML',
+                style: text.labelMedium?.copyWith(color: strong)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 12, 96, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                    DateFormat('EEEE d MMMM')
+                        .format(DateTime.now())
+                        .toUpperCase(),
+                    style: text.labelMedium?.copyWith(color: soft)),
+                const SizedBox(height: 2),
+                Text(greeting, style: text.titleLarge?.copyWith(color: strong)),
+                SizedBox(height: box.maxHeight * 0.12),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(ml.format(totalMl.round()),
+                      style: text.displayLarge
+                          ?.copyWith(color: strong, fontSize: 128)),
+                ),
+                Text('ML OF ${ml.format(goalMl.round())}  ·  $percent%',
+                    style: text.labelLarge?.copyWith(color: strong)),
+                const SizedBox(height: 10),
+                Text(
+                  goalMet
+                      ? "Goal reached. Anything more is a bonus."
+                      : '${ml.format(remaining)} ml to go',
+                  style: text.bodyLarge?.copyWith(color: soft),
+                ),
+                if (!goalMet && nextSip != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                      'Next sip around ${nextSip!.label}, '
+                      'about ${nextSip!.ml} ml',
+                      style: text.bodyMedium?.copyWith(color: soft)),
+                ],
+              ],
             ),
-            child: ClipOval(
-              child: Stack(
+          ),
+        ],
+      );
+    });
+  }
+}
+
+class _DashPainter extends CustomPainter {
+  _DashPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.6)
+      ..strokeWidth = size.height;
+    for (var x = 0.0; x < size.width; x += 14) {
+      canvas.drawLine(
+          Offset(x, size.height / 2), Offset(x + 7, size.height / 2), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashPainter old) => old.color != color;
+}
+
+/// The containers to pour from, smallest to largest, one tap each.
+class _Shelf extends StatelessWidget {
+  const _Shelf({required this.onPour});
+
+  static const height = 172.0;
+
+  final ValueChanged<DrinkSize> onPour;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        border: Border(
+            top: BorderSide(color: scheme.onSurface.withValues(alpha: 0.85))),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 14, 24, 4),
+            child: Text('TAP TO POUR',
+                style:
+                    text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (fill > 0)
-                    Positioned.fill(
-                      child: WaveWidget(
-                        config: CustomConfig(
-                          gradients: [
-                            [AppColors.turquoise, AppColors.lagoon],
-                            [
-                              AppColors.waterLight.first
-                                  .withValues(alpha: 0.7),
-                              AppColors.lagoonDeep,
-                            ],
-                          ],
-                          durations: [3500, 5000],
-                          // 1.0 is an empty circle, 0.0 a full one.
-                          heightPercentages: [1.02 - fill, 1.05 - fill],
-                        ),
-                        waveAmplitude: 8,
-                        backgroundColor: Colors.transparent,
-                        size: const Size(double.infinity, double.infinity),
-                      ),
-                    ),
-                  Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('$percent%',
-                            style: text.displayMedium?.copyWith(
-                                color: fill > 0.45
-                                    ? Colors.white
-                                    : scheme.onPrimaryContainer)),
-                        Text(caption,
-                            style: text.bodyMedium?.copyWith(
-                                color: fill > 0.4
-                                    ? Colors.white.withValues(alpha: 0.9)
-                                    : scheme.onPrimaryContainer)),
-                      ],
-                    ),
-                  ),
+                  for (final size in DrinkSize.presets)
+                    Expanded(
+                        child:
+                            _PourButton(size: size, onTap: () => onPour(size))),
                 ],
               ),
             ),
@@ -392,61 +416,8 @@ class _WaterRing extends StatelessWidget {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value, required this.color});
-
-  final String label;
-  final String value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration:
-                      BoxDecoration(color: color, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.labelMedium
-                          ?.copyWith(color: scheme.onSurfaceVariant)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(value, style: text.titleLarge),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DrinkOption extends StatelessWidget {
-  const _DrinkOption({required this.size, required this.onTap});
+class _PourButton extends StatelessWidget {
+  const _PourButton({required this.size, required this.onTap});
 
   final DrinkSize size;
   final VoidCallback onTap;
@@ -455,27 +426,52 @@ class _DrinkOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surfaceContainer,
-      borderRadius: BorderRadius.circular(20),
+    // Bigger containers are drawn taller, so the shelf reads at a glance.
+    final h = switch (size.ml) {
+      <= 100 => 30.0,
+      <= 250 => 36.0,
+      <= 500 => 44.0,
+      <= 750 => 48.0,
+      <= 1000 => 54.0,
+      _ => 62.0,
+    };
+    final w = size.vessel == Vessel.jug ? h * 0.86 : h * 0.68;
+    return Semantics(
+      button: true,
+      label: 'Log ${size.label}, ${size.ml} ml',
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Image.asset(size.image, width: 40, height: 40),
-                const SizedBox(height: 8),
-                Text('${size.ml} ml', style: text.titleSmall),
-                Text(size.label,
-                    style: text.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant)),
-              ],
-            ),
+        borderRadius: BorderRadius.circular(6),
+        child: SizedBox(
+          child: Column(
+            children: [
+              SizedBox(
+                height: 64,
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: VesselGlyph(size.vessel,
+                      width: w,
+                      height: h,
+                      fill: 0.55,
+                      color: scheme.onSurface,
+                      strokeWidth: 1.8),
+                ),
+              ),
+              const SizedBox(height: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('${size.ml}',
+                    style: text.titleLarge?.copyWith(height: 1)),
+              ),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(size.label.toUpperCase(),
+                    maxLines: 1,
+                    style: text.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant, letterSpacing: 0.8)),
+              ),
+            ],
           ),
         ),
       ),

@@ -113,4 +113,14 @@ class AuthService {
     final doc = await _userDoc(uid).get();
     return (doc.data()?['profileSetupComplete'] as bool?) ?? false;
   }
+
+  /// Signs out of Firebase and Google so the next sign-in starts clean.
+  Future<void> signOut() async {
+    try {
+      await GoogleSignIn().signOut();
+    } catch (_) {
+      // Not signed in with Google, nothing to do.
+    }
+    await _auth.signOut();
+  }
 }

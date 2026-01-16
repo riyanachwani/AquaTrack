@@ -2,6 +2,7 @@ import 'package:aquatrack/dashboard/settings/pages/feedback.dart';
 import 'package:aquatrack/dashboard/settings/utils/share_dialog.dart';
 import 'package:aquatrack/dashboard/settings/utils/update_dialog.dart';
 import 'package:aquatrack/main.dart';
+import 'package:aquatrack/services/auth_service.dart';
 import 'package:aquatrack/utils/routes.dart';
 import 'package:aquatrack/utils/user_services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -9,7 +10,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -22,11 +22,19 @@ class _SettingsPageState extends State<SettingsPage> {
   final UserService _userService = UserService();
 
   Future<void> _logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('isLoggedIn'); // Remove login status
-
-    // Navigate back to the login screen
-    Navigator.pushReplacementNamed(context, MyRoutes.loginRoute);
+    try {
+      await AuthService().signOut();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Couldn't log out. Please try again.")),
+      );
+      return;
+    }
+    if (!mounted) return;
+    // Clear the whole stack so Back can't return to the dashboard.
+    Navigator.pushNamedAndRemoveUntil(
+        context, MyRoutes.loginRoute, (route) => false);
   }
 
   @override

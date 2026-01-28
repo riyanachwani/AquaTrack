@@ -364,8 +364,7 @@ class _ProfileHeader extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final name = profile.name.trim().isEmpty ? 'Your profile' : profile.name;
     final initial = name.characters.first.toUpperCase();
-    return BubbleBackdrop(
-      borderRadius: BorderRadius.circular(28),
+    return DeepWater(
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Row(

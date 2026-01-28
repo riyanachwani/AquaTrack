@@ -165,7 +165,8 @@ class MyTheme {
           foregroundColor: scheme.onSurface,
           side: BorderSide(color: scheme.onSurface, width: 1.5),
           shape: const RoundedRectangleBorder(borderRadius: radius),
-          textStyle: text.labelLarge?.copyWith(fontSize: 16, letterSpacing: 1.6),
+          textStyle:
+              text.labelLarge?.copyWith(fontSize: 16, letterSpacing: 1.6),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -186,7 +187,8 @@ class MyTheme {
         backgroundColor: Colors.transparent,
         selectedColor: scheme.secondary,
         labelStyle: text.labelLarge,
-        secondaryLabelStyle: text.labelLarge?.copyWith(color: scheme.onSecondary),
+        secondaryLabelStyle:
+            text.labelLarge?.copyWith(color: scheme.onSecondary),
         side: BorderSide(color: scheme.outline),
         shape: const RoundedRectangleBorder(borderRadius: radius),
         showCheckmark: false,
@@ -232,8 +234,8 @@ class MyTheme {
         contentTextStyle: text.bodyMedium?.copyWith(color: scheme.surface),
         shape: const RoundedRectangleBorder(borderRadius: radius),
       ),
-      dividerTheme:
-          DividerThemeData(color: scheme.outlineVariant, thickness: 1, space: 1),
+      dividerTheme: DividerThemeData(
+          color: scheme.outlineVariant, thickness: 1, space: 1),
       listTileTheme: ListTileThemeData(
         iconColor: scheme.primary,
         titleTextStyle: text.bodyLarge,

@@ -1,10 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:aquatrack/widgets/app_colors.dart';
+import 'package:aquatrack/widgets/water.dart';
 import 'package:flutter/material.dart';
 
-/// The AquaTrack mark: a water drop in a rounded iris tile, with the
-/// wordmark beside it when [showName] is true.
+/// The AquaTrack mark: a filled drop, followed by the condensed
+/// AQUATRACK wordmark when [showName] is true.
 class AppLogo extends StatelessWidget {
   const AppLogo({
     super.key,
@@ -16,116 +17,101 @@ class AppLogo extends StatelessWidget {
   final double size;
   final bool showName;
 
-  /// Use white text and a frosted tile when drawn on the iris gradient.
+  /// Draw in foam instead of ink, for use on deep water.
   final bool onDark;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final tile = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.32),
-        gradient: onDark
-            ? null
-            : const LinearGradient(
-                colors: AppColors.waterLight,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight),
-        color: onDark ? Colors.white.withValues(alpha: 0.18) : null,
-        border: onDark
-            ? Border.all(color: Colors.white.withValues(alpha: 0.35))
-            : null,
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(Icons.water_drop_rounded, color: Colors.white, size: size * 0.6),
-          Positioned(
-            right: size * 0.16,
-            top: size * 0.16,
-            child: Container(
-              width: size * 0.16,
-              height: size * 0.16,
-              decoration: const BoxDecoration(
-                  color: AppColors.sun, shape: BoxShape.circle),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (!showName) return tile;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        tile,
-        SizedBox(width: size * 0.28),
-        Text(
-          'AquaTrack',
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontSize: size * 0.56,
-                color: onDark ? Colors.white : scheme.onSurface,
-              ),
-        ),
-      ],
-    );
+    final color =
+        onDark ? AppColors.foam : Theme.of(context).colorScheme.onSurface;
+    if (showName) return Wordmark(size: size * 0.5, color: color);
+    return VesselGlyph(Vessel.drop,
+        width: size * 0.72,
+        height: size,
+        fill: 1,
+        color: color,
+        waterColor: AppColors.turquoise,
+        strokeWidth: size * 0.05);
   }
 }
 
-/// Iris gradient with soft floating bubbles, used behind the splash,
-/// landing and auth headers.
-class BubbleBackdrop extends StatelessWidget {
-  const BubbleBackdrop({super.key, required this.child, this.borderRadius});
+/// Deep water, darkening towards the bottom, with a faint depth scale
+/// down the right edge. Used behind the splash, the setup header and the
+/// sign-in header.
+class DeepWater extends StatelessWidget {
+  const DeepWater({super.key, required this.child, this.scale = true});
 
   final Widget child;
-  final BorderRadius? borderRadius;
+
+  /// Draw the depth ticks down the right edge.
+  final bool scale;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: borderRadius ?? BorderRadius.zero,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppColors.lagoon, AppColors.lagoonDeep],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppColors.lagoon, AppColors.lagoonDeep, AppColors.abyss],
+          stops: [0, 0.55, 1],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
         ),
-        child: CustomPaint(painter: _BubblePainter(), child: child),
+      ),
+      child: CustomPaint(
+        painter: scale ? _DepthTicks() : null,
+        child: child,
       ),
     );
   }
 }
 
-class _BubblePainter extends CustomPainter {
-  // (x, y, radius) as fractions of the shortest side, fixed so the
-  // backdrop looks the same on every frame.
-  static const _bubbles = [
-    (0.86, 0.10, 0.30, 0.10),
-    (0.08, 0.62, 0.22, 0.08),
-    (0.70, 0.78, 0.12, 0.12),
-    (0.30, 0.18, 0.06, 0.16),
-    (0.95, 0.52, 0.05, 0.18),
-    (0.18, 0.92, 0.04, 0.20),
-  ];
-
+class _DepthTicks extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final unit = math.min(size.width, size.height);
-    for (final (x, y, r, alpha) in _bubbles) {
-      final paint = Paint()..color = Colors.white.withValues(alpha: alpha);
-      canvas.drawCircle(
-          Offset(x * size.width, y * size.height), r * unit * 1.4, paint);
+    final paint = Paint()
+      ..color = AppColors.foam.withValues(alpha: 0.22)
+      ..strokeWidth = 1;
+    const gap = 14.0;
+    for (var i = 1; i * gap < size.height; i++) {
+      final long = i % 5 == 0;
+      final y = i * gap;
+      canvas.drawLine(Offset(size.width - (long ? 22 : 11), y),
+          Offset(size.width, y), paint);
     }
-    final coral = Paint()..color = AppColors.sun.withValues(alpha: 0.85);
-    canvas.drawCircle(
-        Offset(size.width * 0.14, size.height * 0.24), unit * 0.035, coral);
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Clips a box so its bottom edge is a still wave, like the surface of
+/// the water seen from below.
+class WaveEdgeClipper extends CustomClipper<Path> {
+  const WaveEdgeClipper({this.depth = 18, this.waves = 1.6});
+
+  final double depth;
+  final double waves;
+
+  @override
+  Path getClip(Size size) {
+    final path = Path()..lineTo(0, size.height - depth);
+    const steps = 48;
+    for (var i = 0; i <= steps; i++) {
+      final x = size.width * i / steps;
+      final y = size.height -
+          depth +
+          math.sin(i / steps * waves * 2 * math.pi + 0.6) * depth * 0.5 +
+          depth * 0.5;
+      path.lineTo(x, y);
+    }
+    return path
+      ..lineTo(size.width, 0)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant WaveEdgeClipper oldClipper) =>
+      oldClipper.depth != depth || oldClipper.waves != waves;
 }
 
 /// Full-width call to action that shows a spinner while [loading].
@@ -144,32 +130,33 @@ class PrimaryButton extends StatelessWidget {
   final bool loading;
   final IconData? icon;
 
-  /// Coral instead of iris, for the main action on a screen.
+  /// Turquoise water instead of ink, for the one action a screen is for.
   final bool accent;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fg = accent ? scheme.onSecondary : scheme.onPrimary;
+    final style = accent
+        ? FilledButton.styleFrom(
+            backgroundColor: AppColors.turquoise,
+            foregroundColor: AppColors.ink)
+        : null;
+    final fg = accent ? AppColors.ink : scheme.onSecondary;
     return FilledButton(
-      style: accent
-          ? FilledButton.styleFrom(
-              backgroundColor: scheme.secondary, foregroundColor: fg)
-          : null,
+      style: style,
       onPressed: loading ? null : onPressed,
       child: loading
           ? SizedBox(
               width: 22,
               height: 22,
-              child: CircularProgressIndicator(
-                  strokeWidth: 2.5, color: scheme.primary),
+              child: CircularProgressIndicator(strokeWidth: 2.5, color: fg),
             )
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(label),
                 if (icon != null) ...[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Icon(icon, size: 20),
                 ],
               ],
@@ -192,7 +179,7 @@ class GoogleButton extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Image.asset('assets/images/google.png', width: 22, height: 22),
+          Image.asset('assets/images/google.png', width: 20, height: 20),
           const SizedBox(width: 12),
           Flexible(
             child: Text(label ?? 'Continue with Google',
@@ -204,7 +191,7 @@ class GoogleButton extends StatelessWidget {
   }
 }
 
-/// A thin line with a label in the middle, e.g. "or".
+/// A hairline with a small capitalised label in the middle, e.g. "OR".
 class LabeledDivider extends StatelessWidget {
   const LabeledDivider(this.label, {super.key});
 
@@ -217,11 +204,11 @@ class LabeledDivider extends StatelessWidget {
       children: [
         const Expanded(child: Divider()),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(label,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Text(label.toUpperCase(),
               style: Theme.of(context)
                   .textTheme
-                  .bodySmall
+                  .labelSmall
                   ?.copyWith(color: scheme.onSurfaceVariant)),
         ),
         const Expanded(child: Divider()),
@@ -230,8 +217,9 @@ class LabeledDivider extends StatelessWidget {
   }
 }
 
-/// Layout shared by log in, sign up and password reset: an iris header
-/// with the logo and a title, and the form on a rounded sheet below it.
+/// Layout shared by log in, sign up and password reset: a band of deep
+/// water across the top that ends in a wave, with the title on it, and
+/// the form on the page below.
 class AuthShell extends StatelessWidget {
   const AuthShell({
     super.key,
@@ -248,67 +236,60 @@ class AuthShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      backgroundColor: AppColors.lagoonDeep,
-      body: BubbleBackdrop(
-        child: SafeArea(
-          bottom: false,
-          child: CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        height: 48,
-                        child: Row(
-                          children: [
-                            if (showBack)
-                              IconButton.filledTonal(
-                                style: IconButton.styleFrom(
-                                  backgroundColor:
-                                      Colors.white.withValues(alpha: 0.18),
-                                  foregroundColor: Colors.white,
-                                ),
-                                onPressed: () => Navigator.maybePop(context),
-                                icon: const Icon(Icons.arrow_back_rounded),
-                              )
-                            else
-                              const AppLogo(size: 40, onDark: true),
-                          ],
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: ClipPath(
+              clipper: const WaveEdgeClipper(depth: 26),
+              child: DeepWater(
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 40, 56),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          height: 48,
+                          child: Row(
+                            children: [
+                              if (showBack)
+                                IconButton(
+                                  tooltip: 'Back',
+                                  color: AppColors.foam,
+                                  onPressed: () => Navigator.maybePop(context),
+                                  icon: const Icon(Icons.arrow_back_rounded),
+                                )
+                              else
+                                const AppLogo(size: 40, onDark: true),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 36),
-                      Text(title,
-                          style: text.headlineLarge
-                              ?.copyWith(color: Colors.white)),
-                      const SizedBox(height: 8),
-                      Text(subtitle,
-                          style: text.bodyLarge?.copyWith(
-                              color: Colors.white.withValues(alpha: 0.82))),
-                    ],
+                        const SizedBox(height: 40),
+                        Text(title.toUpperCase(),
+                            style: text.displaySmall?.copyWith(
+                                color: AppColors.foam, height: 0.95)),
+                        const SizedBox(height: 10),
+                        Text(subtitle,
+                            style: text.bodyLarge?.copyWith(
+                                color: AppColors.foam.withValues(alpha: 0.78))),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: scheme.surface,
-                    borderRadius:
-                        const BorderRadius.vertical(top: Radius.circular(36)),
-                  ),
-                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-                  child: SafeArea(top: false, child: child),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+              child: SafeArea(top: false, child: child),
+            ),
+          ),
+        ],
       ),
     );
   }

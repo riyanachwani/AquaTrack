@@ -142,7 +142,6 @@ class _SignupPageState extends State<SignupPage> {
             const SizedBox(height: 28),
             PrimaryButton(
               label: 'Create account',
-              accent: true,
               loading: _loading,
               onPressed: () => moveToPersonalInfo(context),
             ),

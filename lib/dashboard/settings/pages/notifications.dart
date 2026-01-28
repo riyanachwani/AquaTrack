@@ -82,8 +82,7 @@ class _NotificationPageState extends State<NotificationPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        BubbleBackdrop(
-          borderRadius: BorderRadius.circular(28),
+        DeepWater(
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(

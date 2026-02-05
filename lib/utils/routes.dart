@@ -1,5 +1,5 @@
 class MyRoutes {
-  static String splashRoute = '/splash';
+  static String splashRoute = '/';
   static String landingRoute = '/landing';
   static String signupRoute = '/signup';
   static String loginRoute = '/login';

@@ -68,19 +68,17 @@ class MyApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             initialRoute: MyRoutes.splashRoute,
             routes: {
-              '/': (context) => SplashScreen(),
               MyRoutes.splashRoute: (context) => const SplashScreen(),
               MyRoutes.landingRoute: (context) => const LandingPage(),
               MyRoutes.signupRoute: (context) => const SignupPage(),
               MyRoutes.loginRoute: (context) => const LoginPage(),
-              MyRoutes.dashboardRoute: (context) => DashboardPage(),
+              MyRoutes.dashboardRoute: (context) => const DashboardPage(),
               MyRoutes.personalInfoRoute: (context) =>
                   PersonalInfoPage(formKey: GlobalKey<FormState>()),
               MyRoutes.sleepScheduleRoute: (context) =>
                   SleepSchedulePage(formKey: GlobalKey<FormState>()),
               MyRoutes.waterIntakeInfoRoute: (context) =>
                   WaterIntakeInfoPage(formKey: GlobalKey<FormState>()),
-              MyRoutes.dashboardRoute: (context) => DashboardPage(),
               MyRoutes.profileSetupRoute: (context) => const ProfileSetupPage(),
               MyRoutes.forgotPasswordRoute: (context) =>
                   const ForgotPasswordPage(),

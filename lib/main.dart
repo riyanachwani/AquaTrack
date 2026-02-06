@@ -12,6 +12,7 @@ import 'package:aquatrack/dashboard/settings/settings.dart';
 import 'package:aquatrack/firebase_options.dart';
 import 'package:aquatrack/onboarding/landing.dart';
 import 'package:aquatrack/onboarding/splash_screen.dart';
+import 'package:aquatrack/services/hydration_repository.dart';
 import 'package:aquatrack/user_info/profile_setup.dart';
 import 'package:aquatrack/user_info/water_intake_info.dart';
 import 'package:aquatrack/user_info/sleep_schedule.dart';
@@ -57,8 +58,12 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-        create: (_) => ThemeModel(),
+    return MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => ThemeModel()),
+          Provider<HydrationRepository>(
+              create: (_) => FirestoreHydrationRepository()),
+        ],
         child: Consumer<ThemeModel>(builder: (context, themeModel, child) {
           return MaterialApp(
             theme: MyTheme.lightTheme(context), // Use custom light theme

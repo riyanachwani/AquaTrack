@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:aquatrack/utils/routes.dart';
 import 'package:aquatrack/services/hydration_repository.dart';
 import 'package:aquatrack/user_info/profile_draft.dart';
+import 'package:aquatrack/widgets/app_colors.dart';
 import 'package:aquatrack/widgets/brand.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -146,29 +147,27 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < _steps.length; i++)
-                            Expanded(
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 250),
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 3),
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: i <= _currentStep
-                                      ? scheme.primary
-                                      : scheme.surfaceContainerHighest,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                              ),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(end: (_currentStep + 1) / _steps.length),
+                        duration: const Duration(milliseconds: 500),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, value, _) => SizedBox(
+                          height: 14,
+                          child: CustomPaint(
+                            painter: _PipePainter(
+                              fill: value,
+                              segments: _steps.length,
+                              outline: scheme.onSurface,
+                              water:
+                                  AppColors.water(Theme.of(context).brightness),
                             ),
-                        ],
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 16),
                     Text('${_currentStep + 1} of ${_steps.length}',
-                        style: text.labelLarge
+                        style: text.labelMedium
                             ?.copyWith(color: scheme.onSurfaceVariant)),
                   ],
                 ),
@@ -178,7 +177,8 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(step.title, style: text.headlineMedium),
+                    Text(step.title,
+                        style: text.displaySmall?.copyWith(height: 1)),
                     const SizedBox(height: 6),
                     Text(step.subtitle,
                         style: text.bodyLarge
@@ -194,7 +194,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                   icon: isLast
                       ? Icons.check_rounded
                       : Icons.arrow_forward_rounded,
-                  accent: isLast,
                   loading: _saving,
                   onPressed: _nextStep,
                 ),
@@ -205,4 +204,48 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       ),
     );
   }
+}
+
+/// A short pipe divided into one section per step, filling with water as
+/// the user moves through setup.
+class _PipePainter extends CustomPainter {
+  _PipePainter({
+    required this.fill,
+    required this.segments,
+    required this.outline,
+    required this.water,
+  });
+
+  final double fill;
+  final int segments;
+  final Color outline;
+  final List<Color> water;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final body = RRect.fromRectAndRadius(
+        Offset.zero & size, Radius.circular(size.height / 2));
+    canvas.save();
+    canvas.clipRRect(body);
+    final rect = Rect.fromLTWH(0, 0, size.width * fill, size.height);
+    canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = LinearGradient(colors: water.reversed.toList())
+              .createShader(Offset.zero & size));
+    canvas.restore();
+    final stroke = Paint()
+      ..color = outline
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    canvas.drawRRect(body, stroke);
+    for (var i = 1; i < segments; i++) {
+      final x = size.width * i / segments;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), stroke);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PipePainter old) =>
+      old.fill != fill || old.outline != outline;
 }

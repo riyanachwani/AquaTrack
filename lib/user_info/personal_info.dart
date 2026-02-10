@@ -14,20 +14,126 @@ class PersonalInfoPage extends StatefulWidget {
 }
 
 class _PersonalInfoPageState extends State<PersonalInfoPage> {
-  static const _genders = [
-    (value: 'Female', icon: Icons.female_rounded),
-    (value: 'Male', icon: Icons.male_rounded),
-    (value: 'Other', icon: Icons.transgender_rounded),
-  ];
+  static const _genders = ['Female', 'Male', 'Other'];
 
-  Widget _numberField({
-    required String label,
-    required String unit,
-    required IconData icon,
-    required TextEditingController controller,
-    required String? Function(String?) validator,
-    bool decimal = false,
-  }) {
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final draft = widget.draft;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+      child: Form(
+        key: widget.formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('GENDER',
+                style:
+                    text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+            const SizedBox(height: 10),
+            Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: scheme.onSurface, width: 1.5),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Row(
+                children: [
+                  for (final g in _genders)
+                    Expanded(
+                      child: _GenderOption(
+                        label: g,
+                        selected: draft.gender == g,
+                        onTap: () => setState(() => draft.gender = g),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 28),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _MeasureField(
+                    label: 'Age',
+                    unit: 'years',
+                    controller: draft.ageController,
+                    validator: Validators.age,
+                  ),
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: _MeasureField(
+                    label: 'Weight',
+                    unit: 'kg',
+                    controller: draft.weightController,
+                    validator: Validators.weight,
+                    decimal: true,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _MeasureField(
+                    label: 'Height',
+                    unit: 'cm',
+                    controller: draft.heightController,
+                    validator: Validators.height,
+                    decimal: true,
+                  ),
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: _MeasureField(
+                    label: 'Exercise',
+                    unit: 'min/day',
+                    controller: draft.activityController,
+                    validator: Validators.activityMinutes,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 28),
+            const Divider(),
+            const SizedBox(height: 12),
+            Text(
+              'Only used to work out your goal. You can change these any '
+              'time from the You tab.',
+              style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A number typed large, like a reading on a scale, with its unit beside
+/// it and a small capitalised label above.
+class _MeasureField extends StatelessWidget {
+  const _MeasureField({
+    required this.label,
+    required this.unit,
+    required this.controller,
+    required this.validator,
+    this.decimal = false,
+  });
+
+  final String label;
+  final String unit;
+  final TextEditingController controller;
+  final String? Function(String?) validator;
+  final bool decimal;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     return TextFormField(
       controller: controller,
       validator: validator,
@@ -37,112 +143,16 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
         FilteringTextInputFormatter.allow(
             decimal ? RegExp(r'[0-9.]') : RegExp(r'[0-9]')),
       ],
+      style: text.headlineLarge?.copyWith(fontSize: 40, height: 1.1),
       decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon),
+        labelText: label.toUpperCase(),
+        hintText: '0',
+        hintStyle: text.headlineLarge?.copyWith(
+            fontSize: 40,
+            color: scheme.onSurfaceVariant.withValues(alpha: 0.3)),
         suffixText: unit,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    final draft = widget.draft;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-      child: Form(
-        key: widget.formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Gender',
-                style:
-                    text.labelLarge?.copyWith(color: scheme.onSurfaceVariant)),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                for (final g in _genders) ...[
-                  Expanded(
-                    child: _GenderOption(
-                      label: g.value,
-                      icon: g.icon,
-                      selected: draft.gender == g.value,
-                      onTap: () => setState(() => draft.gender = g.value),
-                    ),
-                  ),
-                  if (g != _genders.last) const SizedBox(width: 10),
-                ],
-              ],
-            ),
-            const SizedBox(height: 24),
-            _numberField(
-              label: 'Age',
-              unit: 'years',
-              icon: Icons.cake_outlined,
-              controller: draft.ageController,
-              validator: Validators.age,
-            ),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _numberField(
-                    label: 'Weight',
-                    unit: 'kg',
-                    icon: Icons.monitor_weight_outlined,
-                    controller: draft.weightController,
-                    validator: Validators.weight,
-                    decimal: true,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _numberField(
-                    label: 'Height',
-                    unit: 'cm',
-                    icon: Icons.height_rounded,
-                    controller: draft.heightController,
-                    validator: Validators.height,
-                    decimal: true,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _numberField(
-              label: 'Exercise per day',
-              unit: 'min',
-              icon: Icons.directions_run_rounded,
-              controller: draft.activityController,
-              validator: Validators.activityMinutes,
-            ),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.lock_outline_rounded,
-                      color: scheme.primary, size: 20),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Only used to work out your goal. You can change these any time in Settings.',
-                      style: text.bodySmall
-                          ?.copyWith(color: scheme.onPrimaryContainer),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        suffixStyle: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
+        errorMaxLines: 2,
       ),
     );
   }
@@ -151,41 +161,33 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
 class _GenderOption extends StatelessWidget {
   const _GenderOption({
     required this.label,
-    required this.icon,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
-  final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fg = selected ? scheme.onPrimary : scheme.onSurface;
     return Semantics(
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? scheme.primary : scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(18),
+        color: selected ? scheme.onSurface : Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Column(
-              children: [
-                Icon(icon, color: selected ? scheme.onPrimary : scheme.primary),
-                const SizedBox(height: 4),
-                Text(label,
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelLarge
-                        ?.copyWith(color: fg)),
-              ],
+          child: SizedBox(
+            height: 54,
+            child: Center(
+              child: Text(label,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontFamily: 'Barlow Condensed',
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.2,
+                      color: selected ? scheme.surface : scheme.onSurface)),
             ),
           ),
         ),

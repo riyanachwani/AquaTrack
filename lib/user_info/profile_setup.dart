@@ -1,7 +1,10 @@
 import 'dart:developer';
 
 import 'package:aquatrack/utils/routes.dart';
+import 'package:aquatrack/services/hydration_repository.dart';
+import 'package:aquatrack/user_info/profile_draft.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'package:aquatrack/user_info/personal_info.dart';
 import 'package:aquatrack/user_info/sleep_schedule.dart';
@@ -16,27 +19,10 @@ class ProfileSetupPage extends StatefulWidget {
 
 class _ProfileSetupPageState extends State<ProfileSetupPage> {
   int _currentStep = 0;
+  bool _saving = false;
   final GlobalKey<FormState> _personalInfoFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _sleepScheduleFormKey = GlobalKey<FormState>();
-  final GlobalKey<FormState> _waterIntakeFormKey = GlobalKey<FormState>();
-
-  late List<Widget> _stepPages;
-  late PersonalInfoPage personalInfoPage;
-  late SleepSchedulePage sleepSchedulePage;
-  late WaterIntakeInfoPage waterIntakeInfoPage;
-
-  @override
-  void initState() {
-    super.initState();
-    personalInfoPage = PersonalInfoPage(formKey: _personalInfoFormKey);
-    sleepSchedulePage = SleepSchedulePage(formKey: _sleepScheduleFormKey);
-    waterIntakeInfoPage = WaterIntakeInfoPage(formKey: _waterIntakeFormKey);
-    _stepPages = [
-      personalInfoPage,
-      sleepSchedulePage,
-      waterIntakeInfoPage,
-    ];
-  }
+  final ProfileDraft _draft = ProfileDraft();
 
   final List<String> _stepTitles = [
     "Personal Info",
@@ -44,36 +30,72 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     "Water Intake",
   ];
 
-  void _nextStep() {
-    bool isValid = false;
+  @override
+  void dispose() {
+    _draft.dispose();
+    super.dispose();
+  }
+
+  Widget _buildStep() {
     switch (_currentStep) {
       case 0:
-        isValid = _personalInfoFormKey.currentState?.validate() ?? false;
-        if (isValid) {
-          personalInfoPage
-              .saveUserInfo(); // Call saveUserInfo() after validation
-          setState(() {
-            _currentStep++; // Move to the next step if valid
-          });
-        }
+        return PersonalInfoPage(formKey: _personalInfoFormKey, draft: _draft);
+      case 1:
+        return SleepSchedulePage(formKey: _sleepScheduleFormKey, draft: _draft);
+      default:
+        return WaterIntakeInfoPage(draft: _draft);
+    }
+  }
+
+  /// Runs a save and only moves on when it worked, so a failed write no
+  /// longer leaves the user on a half-saved profile.
+  Future<bool> _save(Future<void> Function() action) async {
+    setState(() => _saving = true);
+    try {
+      await action();
+      return true;
+    } catch (e) {
+      log("Profile setup save failed: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text("Couldn't save your details. Check your connection and try again.")));
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _nextStep() async {
+    if (_saving) return;
+    final repo = context.read<HydrationRepository>();
+    switch (_currentStep) {
+      case 0:
+        if (!(_personalInfoFormKey.currentState?.validate() ?? false)) return;
+        // A new answer means a new recommendation on the last step.
+        _draft.targetIntake = null;
+        final saved = await _save(() => repo.savePersonalInfo(
+              age: _draft.age,
+              gender: _draft.gender,
+              heightCm: _draft.heightCm,
+              weightKg: _draft.weightKg,
+              activityMinutes: _draft.activityMinutes,
+              recommendedIntake: _draft.recommendedIntake,
+            ));
+        if (saved && mounted) setState(() => _currentStep++);
         break;
       case 1:
-        isValid = _sleepScheduleFormKey.currentState?.validate() ?? false;
-        if (isValid) {
-          sleepSchedulePage.saveTimeSelected();
-          setState(() {
-            _currentStep++;
-          });
-        }
+        final saved = await _save(() => repo.saveSleepSchedule(
+            wakeUpTime: _draft.wakeUpTime, bedtime: _draft.bedtime));
+        if (saved && mounted) setState(() => _currentStep++);
         break;
       case 2:
-        bool isValid = _waterIntakeFormKey.currentState?.validate() ?? false;
-        log("Form valid: $isValid"); // Add this log to see the validation result
-        if (isValid) {
-          Navigator.pushNamed(context, MyRoutes.dashboardRoute);
-          log("Navigating to Dashboard");
+        final target = _draft.targetIntake ?? _draft.recommendedIntake;
+        final saved = await _save(() => repo.completeSetup(target));
+        if (saved && mounted) {
+          Navigator.pushNamedAndRemoveUntil(
+              context, MyRoutes.dashboardRoute, (route) => false);
         }
-
         break;
     }
   }
@@ -182,7 +204,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
               ),
             ),
             Expanded(
-              child: _stepPages[_currentStep], // Displays the current page
+              child: _buildStep(),
             ),
             Padding(
               padding:
@@ -200,7 +222,11 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                   const SizedBox(width: 20),
                   Expanded(
                     child: _styledButton(
-                      _currentStep == _stepPages.length - 1 ? "Finish" : "Next",
+                      _saving
+                          ? "Saving..."
+                          : _currentStep == _stepTitles.length - 1
+                              ? "Finish"
+                              : "Next",
                       _nextStep,
                     ),
                   ),

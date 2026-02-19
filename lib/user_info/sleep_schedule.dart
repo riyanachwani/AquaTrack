@@ -1,35 +1,13 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:aquatrack/user_info/profile_draft.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-int selectedWakeUpHour = 6; // Default wake-up hour
-int selectedWakeUpMinute = 30; // Default wake-up minute
-int selectedBedTimeHour = 22; // Default bedtime hour
-int selectedBedTimeMinute = 0; // Default bedtime minute
-
 class SleepSchedulePage extends StatefulWidget {
   final GlobalKey<FormState> formKey;
+  final ProfileDraft draft;
 
-  const SleepSchedulePage({super.key, required this.formKey});
-  Future<void> saveTimeSelected() async {
-    FirebaseAuth auth = FirebaseAuth.instance;
-    User? user = auth.currentUser;
-
-    if (user != null) {
-      // Save wake-up and bedtime time to Firestore
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .update({
-        'Wake-up Time':
-            '${selectedWakeUpHour.toString().padLeft(2, '0')}:${selectedWakeUpMinute.toString().padLeft(2, '0')}',
-        'Bedtime':
-            '${selectedBedTimeHour.toString().padLeft(2, '0')}:${selectedBedTimeMinute.toString().padLeft(2, '0')}',
-      });
-      print('User sleep schedule saved');
-    }
-  }
+  const SleepSchedulePage(
+      {super.key, required this.formKey, required this.draft});
 
   @override
   State<SleepSchedulePage> createState() => _SleepSchedulePageState();
@@ -76,12 +54,12 @@ class _SleepSchedulePageState extends State<SleepSchedulePage> {
                       height: 150,
                       child: CupertinoPicker(
                         scrollController: FixedExtentScrollController(
-                          initialItem: selectedWakeUpHour,
+                          initialItem: widget.draft.wakeUpHour,
                         ),
                         itemExtent: 50,
                         onSelectedItemChanged: (int value) {
                           setState(() {
-                            selectedWakeUpHour = value;
+                            widget.draft.wakeUpHour = value;
                           });
                         },
                         children: List<Widget>.generate(24, (int index) {
@@ -105,12 +83,12 @@ class _SleepSchedulePageState extends State<SleepSchedulePage> {
                       height: 150,
                       child: CupertinoPicker(
                         scrollController: FixedExtentScrollController(
-                          initialItem: selectedWakeUpMinute,
+                          initialItem: widget.draft.wakeUpMinute,
                         ),
                         itemExtent: 50,
                         onSelectedItemChanged: (int value) {
                           setState(() {
-                            selectedWakeUpMinute = value;
+                            widget.draft.wakeUpMinute = value;
                           });
                         },
                         children: List<Widget>.generate(60, (int index) {
@@ -159,12 +137,12 @@ class _SleepSchedulePageState extends State<SleepSchedulePage> {
                       height: 150,
                       child: CupertinoPicker(
                         scrollController: FixedExtentScrollController(
-                          initialItem: selectedBedTimeHour,
+                          initialItem: widget.draft.bedtimeHour,
                         ),
                         itemExtent: 50,
                         onSelectedItemChanged: (int value) {
                           setState(() {
-                            selectedBedTimeHour = value;
+                            widget.draft.bedtimeHour = value;
                           });
                         },
                         children: List<Widget>.generate(24, (int index) {
@@ -188,12 +166,12 @@ class _SleepSchedulePageState extends State<SleepSchedulePage> {
                       height: 150,
                       child: CupertinoPicker(
                         scrollController: FixedExtentScrollController(
-                          initialItem: selectedBedTimeMinute,
+                          initialItem: widget.draft.bedtimeMinute,
                         ),
                         itemExtent: 50,
                         onSelectedItemChanged: (int value) {
                           setState(() {
-                            selectedBedTimeMinute = value;
+                            widget.draft.bedtimeMinute = value;
                           });
                         },
                         children: List<Widget>.generate(60, (int index) {

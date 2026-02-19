@@ -1,63 +1,28 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:aquatrack/user_info/profile_draft.dart';
+import 'package:aquatrack/utils/hydration_calculator.dart';
 import 'package:flutter/material.dart';
 
 class WaterIntakeInfoPage extends StatefulWidget {
-  final GlobalKey<FormState> formKey;
+  final ProfileDraft draft;
 
-  const WaterIntakeInfoPage({super.key, required this.formKey});
+  const WaterIntakeInfoPage({super.key, required this.draft});
 
   @override
   State<WaterIntakeInfoPage> createState() => _WaterIntakeInfoPageState();
-
-  // Function to save the target intake to Firestore
-  void saveTargetToFirestore(double newTarget) async {
-    FirebaseAuth auth = FirebaseAuth.instance;
-    User? user = auth.currentUser;
-
-    if (user != null) {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .update({
-        'targetIntake': newTarget,
-        'profileSetupComplete': true,
-        'currentIntake': 0,
-        'currentIntakePercentage': 0,
-      });
-    }
-  }
 }
 
 class _WaterIntakeInfoPageState extends State<WaterIntakeInfoPage> {
-  double recommendedIntake = 0.0; // Fetched from Firestore
-  double targetIntake = 2000.0; // Default target intake, adjustable via slider
+  late final double recommendedIntake;
+  late double targetIntake;
 
   @override
   void initState() {
     super.initState();
-    _fetchWaterIntake();
-  }
-
-  Future<void> _fetchWaterIntake() async {
-    FirebaseAuth auth = FirebaseAuth.instance;
-    User? user = auth.currentUser;
-
-    if (user != null) {
-      DocumentSnapshot userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .get();
-
-      if (userDoc.exists) {
-        setState(() {
-          recommendedIntake = userDoc['Recommended Water Intake'] ?? 0;
-          targetIntake = recommendedIntake;
-        });
-      } else {
-        print("User document not found!");
-      }
-    }
+    // Worked out from the answers in step one, so there is no need to wait
+    // for (or race against) a Firestore write.
+    recommendedIntake = widget.draft.recommendedIntake;
+    targetIntake = widget.draft.targetIntake ?? recommendedIntake;
+    widget.draft.targetIntake = targetIntake;
   }
 
   @override
@@ -84,9 +49,7 @@ class _WaterIntakeInfoPageState extends State<WaterIntakeInfoPage> {
                         ),
                       ),
                       TextSpan(
-                        text: recommendedIntake > 0
-                            ? "$recommendedIntake ml"
-                            : "Loading...",
+                        text: "${recommendedIntake.toStringAsFixed(0)} ml",
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
@@ -103,14 +66,17 @@ class _WaterIntakeInfoPageState extends State<WaterIntakeInfoPage> {
             Row(
               children: [
                 // Glass Image (Left)
-                Image.asset(
-                  'assets/images/glass.png',
-                  height: 550,
-                  width: 300,
+                Flexible(
+                  flex: 3,
+                  child: Image.asset(
+                    'assets/images/glass.png',
+                    height: 450,
+                  ),
                 ),
 
                 // Vertical Slider and Target Display
                 Expanded(
+                  flex: 2,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -168,16 +134,17 @@ class _WaterIntakeInfoPageState extends State<WaterIntakeInfoPage> {
                                 ),
                                 child: Slider(
                                   value: targetIntake,
-                                  min: 0, // Lowest position of slider
-                                  max: 10000, // Highest position of slider
-                                  divisions:
-                                      100, // Optional, for discrete movement
+                                  min: HydrationCalculator.minGoalMl,
+                                  max: HydrationCalculator.maxGoalMl,
+                                  // 50 ml steps
+                                  divisions: ((HydrationCalculator.maxGoalMl -
+                                              HydrationCalculator.minGoalMl) /
+                                          50)
+                                      .round(),
                                   onChanged: (value) {
-                                    setState(() {
-                                      targetIntake = value;
-                                    });
-                                    widget.saveTargetToFirestore(
-                                        value); // Save updated target to Firestore
+                                    // Saved once, when the user taps Finish.
+                                    setState(() => targetIntake = value);
+                                    widget.draft.targetIntake = value;
                                   },
                                 ),
                               ),
@@ -189,24 +156,14 @@ class _WaterIntakeInfoPageState extends State<WaterIntakeInfoPage> {
                       SizedBox(height: 10),
 
                       // Target Display
-                      Padding(
-                        padding: const EdgeInsets.only(left: 35.0),
-                        child: Form(
-                          key: widget.formKey,
-                          child: TextFormField(
-                            controller: TextEditingController(
-                                text: targetIntake > 0
-                                    ? targetIntake.toStringAsFixed(0)
-                                    : "Loading..."),
-                            enabled: false,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                              color: Colors.black,
-                            ),
-                          ),
+                      Text(
+                        '${targetIntake.toStringAsFixed(0)} ml',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: Colors.black,
                         ),
-                      )
+                      ),
                     ],
                   ),
                 ),

@@ -1,52 +1,15 @@
-import 'dart:developer';
-
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:aquatrack/utils/hydration_calculator.dart';
+import 'package:aquatrack/user_info/profile_draft.dart';
 import 'package:aquatrack/utils/validators.dart';
-
-TextEditingController heightController = TextEditingController();
-TextEditingController weightController = TextEditingController();
-TextEditingController ageController = TextEditingController();
-TextEditingController activityController = TextEditingController();
-
-String selectedGender = "Male";
 
 class PersonalInfoPage extends StatefulWidget {
   final GlobalKey<FormState> formKey;
-  const PersonalInfoPage({super.key, required this.formKey});
+  final ProfileDraft draft;
+  const PersonalInfoPage(
+      {super.key, required this.formKey, required this.draft});
 
   @override
   State<PersonalInfoPage> createState() => _PersonalInfoPageState();
-
-  Future<void> saveUserInfo() async {
-    FirebaseAuth auth = await FirebaseAuth.instance;
-    User? user = auth.currentUser;
-    if (user != null) {
-      final weight = double.parse(weightController.text.trim());
-      final height = double.parse(heightController.text.trim());
-      final activityMinutes = int.parse(activityController.text.trim());
-      final waterIntake = HydrationCalculator.recommendedIntake(
-        weightKg: weight,
-        heightCm: height,
-        gender: selectedGender,
-        activityMinutes: activityMinutes,
-      );
-
-      log("Final water intake: $waterIntake"); // Final check for water intake value
-
-      FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-        'Age': int.parse(ageController.text.trim()),
-        'Gender': selectedGender,
-        'Height': height,
-        'Weight': weight,
-        'Activity': activityMinutes,
-        'Recommended Water Intake': waterIntake,
-      });
-      log('User info saved');
-    }
-  }
 }
 
 class _PersonalInfoPageState extends State<PersonalInfoPage> {
@@ -98,10 +61,10 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                           filled: true,
                           fillColor: Colors.white,
                         ),
-                        value: selectedGender,
+                        value: widget.draft.gender,
                         onChanged: (String? newValue) {
                           setState(() {
-                            selectedGender = newValue!;
+                            widget.draft.gender = newValue!;
                           });
                         },
                         items: <String>['Male', 'Female', 'Other']
@@ -115,7 +78,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                       SizedBox(height: 25),
                       TextFormField(
                         keyboardType: TextInputType.number,
-                        controller: ageController,
+                        controller: widget.draft.ageController,
                         validator: Validators.age,
                         decoration: InputDecoration(
                           contentPadding: EdgeInsets.symmetric(
@@ -137,7 +100,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                       TextFormField(
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
-                        controller: weightController,
+                        controller: widget.draft.weightController,
                         validator: Validators.weight,
                         decoration: InputDecoration(
                           contentPadding: EdgeInsets.symmetric(
@@ -159,7 +122,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                       TextFormField(
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
-                        controller: heightController,
+                        controller: widget.draft.heightController,
                         validator: Validators.height,
                         decoration: InputDecoration(
                           contentPadding: EdgeInsets.symmetric(
@@ -180,7 +143,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
                       SizedBox(height: 25),
                       TextFormField(
                         keyboardType: TextInputType.number,
-                        controller: activityController,
+                        controller: widget.draft.activityController,
                         validator: Validators.activityMinutes,
                         decoration: InputDecoration(
                           contentPadding: EdgeInsets.symmetric(

@@ -1,8 +1,12 @@
 import 'package:aquatrack/dashboard/listview.dart';
 import 'package:aquatrack/models/item.dart';
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:developer';
+
+import 'package:aquatrack/models/user_profile.dart';
+import 'package:aquatrack/services/hydration_repository.dart';
+import 'package:aquatrack/utils/daily_progress.dart';
+import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:wave/wave.dart';
 import 'package:wave/config.dart';
@@ -47,293 +51,222 @@ class WaveClipper extends CustomClipper<Path> {
 }
 
 class _HomePageState extends State<HomePage> {
-  double recommendedIntake = 2000; // Default recommended intake
-  int currentIntake = 0; // Current water intake
-  int currentIntakePercentage = 0;
-  List<Item> waterRecords = [];
+  double recommendedIntake = UserProfile.defaultTargetMl;
+  List<Item> waterRecords = []; // Today's drinks, newest first
+  bool _loading = true;
+
+  double get currentIntake => DailyProgress.total(waterRecords);
+  int get currentIntakePercentage =>
+      DailyProgress.percent(currentIntake, recommendedIntake);
 
   @override
   void initState() {
     super.initState();
-    _fetchWaterIntake();
-    _fetchWaterRecords();
+    _load();
   }
 
-  // Fetch water intake data from Firestore and check for lastResetTime
-  Future<void> _fetchWaterIntake() async {
-    FirebaseAuth auth = FirebaseAuth.instance;
-    User? user = auth.currentUser;
-
-    if (user != null) {
-      try {
-        DocumentSnapshot userDoc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .get();
-
-        if (mounted && userDoc.exists) {
-          Map<String, dynamic> data = userDoc.data() as Map<String, dynamic>;
-
-          // Update state with user data
-          setState(() {
-            recommendedIntake = data['targetIntake'] ?? 2000;
-            currentIntake = data['currentIntake'] ?? 0;
-            currentIntakePercentage = data['currentIntakePercentage'] ?? 0;
-          });
-
-          // Check if it's a new day
-          if (data.containsKey('lastResetTime')) {
-            Timestamp lastResetTime = data['lastResetTime'];
-            DateTime lastResetDate = lastResetTime.toDate();
-            DateTime now = DateTime.now();
-
-            // If it's a new day, reset water intake and fetch new records
-            if (now.year != lastResetDate.year ||
-                now.month != lastResetDate.month ||
-                now.day != lastResetDate.day) {
-              setState(() {
-                currentIntake = 0;
-                currentIntakePercentage = 0;
-                waterRecords.clear(); // Clear local records
-              });
-
-              // Perform Firestore updates and fetch new records
-              await _updateWaterIntake();
-              await _fetchWaterRecords();
-            }
-          }
-
-          // Update the last reset time in Firestore
-          await FirebaseFirestore.instance
-              .collection('users')
-              .doc(user.uid)
-              .set(
-            {
-              'lastResetTime': FieldValue.serverTimestamp(),
-            },
-            SetOptions(merge: true),
-          );
-        }
-      } catch (e) {
-        print("Error fetching water intake data: $e");
-      }
+  /// Loads the goal and today's drinks. Today's total is worked out from the
+  /// drinks logged since midnight, so a new day always starts at zero, even
+  /// if the app was left open overnight.
+  Future<void> _load() async {
+    final repo = context.read<HydrationRepository>();
+    try {
+      final profile = await repo.loadProfile();
+      final records = await repo.loadToday();
+      if (!mounted) return;
+      setState(() {
+        recommendedIntake = profile.targetIntake;
+        waterRecords = records;
+        _loading = false;
+      });
+    } catch (e) {
+      log("Error loading today's water intake: $e");
+      if (!mounted) return;
+      setState(() => _loading = false);
+      _showMessage("Couldn't load today's drinks. Pull down to try again.");
     }
   }
 
-  Future<void> _fetchWaterRecords() async {
-    FirebaseAuth auth = FirebaseAuth.instance;
-    User? user = auth.currentUser;
-
-    if (user != null) {
-      try {
-        DateTime now = DateTime.now();
-        DateTime startOfDay = DateTime(now.year, now.month, now.day);
-        DateTime endOfDay = startOfDay.add(Duration(days: 1));
-
-        // Fetch water records for the current day from Firestore
-        QuerySnapshot snapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('waterRecords')
-            .where('timestamp', isGreaterThanOrEqualTo: startOfDay)
-            .where('timestamp', isLessThan: endOfDay)
-            .orderBy('timestamp', descending: true)
-            .get();
-
-        // Parse the records into a list of Item objects
-        List<Item> fetchedRecords = snapshot.docs
-            .map((doc) => Item.fromMap(doc.data() as Map<String, dynamic>))
-            .toList();
-
-        setState(() {
-          waterRecords = fetchedRecords;
-        });
-      } catch (e) {
-        print("Error fetching water records from Firestore: $e");
-      }
-    }
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  // Update water intake data in Firestore and set 'lastResetTime' if missing
-  Future<void> _updateWaterIntake() async {
-    FirebaseAuth auth = FirebaseAuth.instance;
-    User? user = auth.currentUser;
-
-    if (user != null) {
-      DocumentSnapshot userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .get();
-
-      if (!userDoc.exists) {
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-          'targetIntake': recommendedIntake,
-          'currentIntake': currentIntake,
-          'currentIntakePercentage': currentIntakePercentage,
-          'lastResetTime': FieldValue.serverTimestamp(),
-        });
-      } else {
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set(
-          {
-            'targetIntake': recommendedIntake,
-            'currentIntake': currentIntake,
-            'currentIntakePercentage': currentIntakePercentage,
-            'lastResetTime': FieldValue.serverTimestamp(),
-          },
-          SetOptions(merge: true),
-        );
-      }
-    }
-  }
-
-  void _addWaterRecordToFirestore(Item item) async {
-    FirebaseAuth auth = FirebaseAuth.instance;
-    User? user = auth.currentUser;
-
-    if (user != null) {
-      try {
-        FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('waterRecords')
-            .add({
-          ...item.toMap(),
-          'timestamp': FieldValue.serverTimestamp(), // Add timestamp
-        });
-      } catch (e) {
-        print("Error adding water record to Firestore: $e");
-      }
+  Future<void> _addDrink(String iconPath, int ml) async {
+    final repo = context.read<HydrationRepository>();
+    final now = DateTime.now();
+    final pending = Item(
+      time: DateFormat('h:mm a').format(now),
+      image: iconPath,
+      ml: ml.toDouble(),
+      loggedAt: now,
+    );
+    // Show it straight away, newest at the top, then save it.
+    setState(() => waterRecords = [pending, ...waterRecords]);
+    try {
+      final saved = await repo.addDrink(pending,
+          newTotal: currentIntake, target: recommendedIntake);
+      if (!mounted) return;
+      setState(() {
+        waterRecords = [
+          for (final r in waterRecords) identical(r, pending) ? saved : r
+        ];
+      });
+    } catch (e) {
+      log("Error saving drink: $e");
+      if (!mounted) return;
+      setState(() => waterRecords =
+          waterRecords.where((r) => !identical(r, pending)).toList());
+      _showMessage("Couldn't save that drink. Please try again.");
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    int remainingIntake = (recommendedIntake - currentIntake)
-        .toInt(); // Calculate remaining intake
+    final remainingIntake =
+        DailyProgress.remaining(currentIntake, recommendedIntake);
     final theme = Theme.of(context).brightness;
 
-    return SingleChildScrollView(
-      child: Container(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 100),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                // Circular Progress Bar with Flowing Water Animation
-                SizedBox(
-                  width: 250,
-                  height: 250,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color:
-                                  Colors.white.withOpacity(0.3), // Shadow color
-                              spreadRadius: 5, // How much the shadow spreads
-                              blurRadius: 15, // How blurred the shadow is
-                              offset:
-                                  const Offset(0, 4), // Position of the shadow
-                            ),
-                          ],
-                        ),
-                        child: ClipOval(
-                          child: WaveWidget(
-                            config: CustomConfig(
-                              gradients: [
-                                [Colors.blue.shade300, Colors.blue.shade500],
-                                [Colors.blue.shade500, Colors.blue.shade700],
-                              ],
-                              durations: [3000, 4000],
-                              heightPercentages: [
-                                0.9 - (currentIntakePercentage / 100),
-                                0.9 - (currentIntakePercentage / 100),
-                              ],
-                              blur: const MaskFilter.blur(BlurStyle.solid, 10),
-                            ),
-                            waveAmplitude: 20,
-                            size: const Size(double.infinity, double.infinity),
-                          ),
-                        ),
-                      ),
-                      // Circular Progress Border with Text in the Center
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return RefreshIndicator(
+        onRefresh: _load,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Container(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 100),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  children: [
+                    // Circular Progress Bar with Flowing Water Animation
+                    SizedBox(
+                      width: 250,
+                      height: 250,
+                      child: Stack(
+                        alignment: Alignment.center,
                         children: [
-                          Text(
-                            '${currentIntakePercentage.toStringAsFixed(0)}%',
-                            style: const TextStyle(
-                              fontSize: 40,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                          Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.white
+                                      .withOpacity(0.3), // Shadow color
+                                  spreadRadius:
+                                      5, // How much the shadow spreads
+                                  blurRadius: 15, // How blurred the shadow is
+                                  offset: const Offset(
+                                      0, 4), // Position of the shadow
+                                ),
+                              ],
+                            ),
+                            child: ClipOval(
+                              child: WaveWidget(
+                                config: CustomConfig(
+                                  gradients: [
+                                    [
+                                      Colors.blue.shade300,
+                                      Colors.blue.shade500
+                                    ],
+                                    [
+                                      Colors.blue.shade500,
+                                      Colors.blue.shade700
+                                    ],
+                                  ],
+                                  durations: [3000, 4000],
+                                  heightPercentages: [
+                                    0.9 - (currentIntakePercentage / 100),
+                                    0.9 - (currentIntakePercentage / 100),
+                                  ],
+                                  blur: const MaskFilter.blur(
+                                      BlurStyle.solid, 10),
+                                ),
+                                waveAmplitude: 20,
+                                size: const Size(
+                                    double.infinity, double.infinity),
+                              ),
                             ),
                           ),
-                          const SizedBox(
-                              height:
-                                  10), // Space between percentage and remaining target
-                          Text(
-                            'Remaining Target: ${remainingIntake.toStringAsFixed(0)} ml',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
+                          // Circular Progress Border with Text in the Center
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${currentIntakePercentage.toStringAsFixed(0)}%',
+                                style: const TextStyle(
+                                  fontSize: 40,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(
+                                  height:
+                                      10), // Space between percentage and remaining target
+                              Text(
+                                'Remaining Target: ${remainingIntake.toStringAsFixed(0)} ml',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 30),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                  child: Row(
-                    children: [
-                      Text(
-                        "Today\'s Records",
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: theme == Brightness.dark
-                              ? Colors.black
-                              : Colors.white,
-                        ),
+                    ),
+                    const SizedBox(height: 30),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                      child: Row(
+                        children: [
+                          Text(
+                            "Today\'s Records",
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: theme == Brightness.dark
+                                  ? Colors.black
+                                  : Colors.white,
+                            ),
+                          ),
+                          SizedBox(width: 5),
+                          InkWell(
+                            onTap: () {
+                              // Open the modal with the water intake buttons
+                              _openWaterIntakeModal(context);
+                            },
+                            child: Container(
+                                margin:
+                                    const EdgeInsets.symmetric(vertical: 10.0),
+                                child: Image.asset(
+                                  "assets/images/plus.png",
+                                  height: 50,
+                                  width: 50,
+                                )),
+                          ),
+                        ],
                       ),
-                      SizedBox(width: 5),
-                      InkWell(
-                        onTap: () {
-                          // Open the modal with the water intake buttons
-                          _openWaterIntakeModal(context);
-                        },
-                        child: Container(
-                            margin: const EdgeInsets.symmetric(vertical: 10.0),
-                            child: Image.asset(
-                              "assets/images/plus.png",
-                              height: 50,
-                              width: 50,
-                            )),
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
 // Display water records
-                SingleChildScrollView(
-                  child: Container(
-                    height: 300, // Constrained height for the ListView
-                    child: ItemListView(
-                        items: waterRecords), // Ensure this is the correct data
-                  ),
+                    SingleChildScrollView(
+                      child: Container(
+                        height: 300, // Constrained height for the ListView
+                        child: ItemListView(
+                            items:
+                                waterRecords), // Ensure this is the correct data
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
-    );
+        ));
   }
 
   void _openWaterIntakeModal(BuildContext context) {
@@ -414,33 +347,8 @@ class _HomePageState extends State<HomePage> {
   }) {
     return GestureDetector(
       onTap: () {
-        setState(() {
-          currentIntake += ml;
-          currentIntakePercentage =
-              ((currentIntake / recommendedIntake) * 100).toInt();
-          if (currentIntakePercentage > 100) {
-            currentIntakePercentage = 100;
-          }
-
-          // Add the new water record
-          String formattedTime = DateFormat('h:mm a').format(DateTime.now());
-          Item newRecord = Item(
-            time: formattedTime,
-            image: iconPath,
-            ml: ml.toDouble(),
-          );
-
-          // Add to local waterRecords list
-          waterRecords.add(newRecord);
-
-          // Save to Firestore
-          _addWaterRecordToFirestore(newRecord);
-        });
-
-        // Update Firestore with the new intake data
-        _updateWaterIntake();
-
-        Navigator.pop(context); // Close the modal after the update
+        Navigator.pop(context);
+        _addDrink(iconPath, ml);
       },
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

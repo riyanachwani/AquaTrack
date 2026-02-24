@@ -4,8 +4,8 @@ import 'package:aquatrack/models/user_profile.dart';
 import 'package:aquatrack/services/hydration_repository.dart';
 import 'package:aquatrack/utils/reminder_planner.dart';
 import 'package:aquatrack/utils/reminder_settings.dart';
-import 'package:aquatrack/widgets/brand.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 /// The user's drink schedule: the daily goal spread across their waking
@@ -18,6 +18,8 @@ class NotificationPage extends StatefulWidget {
 }
 
 class _NotificationPageState extends State<NotificationPage> {
+  static final _ml = NumberFormat.decimalPattern();
+
   UserProfile? _profile;
   int _interval = ReminderSettings.defaultInterval;
   bool _loading = true;
@@ -79,75 +81,80 @@ class _NotificationPageState extends State<NotificationPage> {
     final text = theme.textTheme;
     final scheme = theme.colorScheme;
     final nowMinute = DateTime.now().hour * 60 + DateTime.now().minute;
+    var runningTotal = 0;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
       children: [
-        DeepWater(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  next == null ? 'Done for today' : 'Next drink ${next.label}',
-                  style: text.headlineSmall?.copyWith(color: Colors.white),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${plan.length} drinks between ${profile.wakeUpTime} and '
-                  '${profile.bedtime}, ${profile.targetIntake.round()} ml in all',
-                  style: text.bodyMedium
-                      ?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
-                ),
-              ],
-            ),
-          ),
+        Text(next == null ? 'DONE FOR TODAY' : 'NEXT DRINK',
+            style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+        if (next != null)
+          Text('${next.label}  ·  ${next.ml} ml', style: text.displaySmall),
+        const SizedBox(height: 6),
+        Text(
+          '${plan.length} drinks between ${profile.wakeUpTime} and '
+          '${profile.bedtime}, ${profile.targetIntake.round()} ml in all.',
+          style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 24),
-        Text('Drink every', style: text.titleMedium),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final minutes in ReminderPlanner.intervals)
-              ChoiceChip(
-                label: Text(_intervalLabel(minutes)),
-                selected: _interval == minutes,
-                labelStyle: text.labelLarge?.copyWith(
-                    color: _interval == minutes
-                        ? scheme.onPrimary
-                        : scheme.onSurface),
-                onSelected: (_) => _setInterval(minutes),
-              ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        Text('Today\'s plan', style: text.titleMedium),
-        const SizedBox(height: 10),
+        Text('DRINK EVERY',
+            style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+        const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: scheme.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: scheme.outlineVariant),
+            border: Border.all(color: scheme.onSurface, width: 1.5),
+            borderRadius: BorderRadius.circular(6),
           ),
-          child: Column(
+          child: Row(
             children: [
-              for (var i = 0; i < plan.length; i++) ...[
-                _sipRow(theme, plan[i],
-                    isNext: identical(plan[i], next),
-                    isPast: next != null
-                        ? plan[i].minuteOfDay < next.minuteOfDay
-                        : plan[i].minuteOfDay <= nowMinute),
-                if (i < plan.length - 1)
-                  const Divider(height: 1, indent: 60, endIndent: 16),
-              ],
+              for (final minutes in ReminderPlanner.intervals)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: _interval == minutes,
+                    child: Material(
+                      color: _interval == minutes
+                          ? scheme.onSurface
+                          : Colors.transparent,
+                      child: InkWell(
+                        onTap: () => _setInterval(minutes),
+                        child: SizedBox(
+                          height: 48,
+                          child: Center(
+                            child: Text(_intervalLabel(minutes),
+                                style: text.titleMedium?.copyWith(
+                                    fontFamily: 'Barlow Condensed',
+                                    fontWeight: FontWeight.w600,
+                                    color: _interval == minutes
+                                        ? scheme.surface
+                                        : scheme.onSurface)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
+        const SizedBox(height: 28),
+        Text("TODAY'S PLAN",
+            style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+        const SizedBox(height: 8),
+        for (var i = 0; i < plan.length; i++)
+          _sipRow(
+            theme,
+            plan[i],
+            total: runningTotal += plan[i].ml,
+            isFirst: i == 0,
+            isLast: i == plan.length - 1,
+            isNext: identical(plan[i], next),
+            isPast: next != null
+                ? plan[i].minuteOfDay < next.minuteOfDay
+                : plan[i].minuteOfDay <= nowMinute,
+          ),
         const SizedBox(height: 16),
         Text(
-          'Change your wake-up time, bedtime or goal in Settings. '
+          'Change your wake-up time, bedtime or goal from the You tab. '
           'Your next drink also shows on the Today screen.',
           style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
         ),
@@ -155,40 +162,106 @@ class _NotificationPageState extends State<NotificationPage> {
     );
   }
 
+  /// One stop on the day's timeline: the time, a node on the line (filled
+  /// once passed, ringed when it's next) and the amount.
   Widget _sipRow(ThemeData theme, PlannedSip sip,
-      {required bool isNext, required bool isPast}) {
+      {required int total,
+      required bool isFirst,
+      required bool isLast,
+      required bool isNext,
+      required bool isPast}) {
     final text = theme.textTheme;
     final scheme = theme.colorScheme;
-    final color = isNext
-        ? scheme.secondary
-        : isPast
-            ? scheme.onSurfaceVariant
-            : scheme.primary;
-    return ListTile(
-      leading: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          isNext
-              ? Icons.notifications_active_rounded
-              : isPast
-                  ? Icons.check_rounded
-                  : Icons.water_drop_outlined,
-          size: 18,
-          color: color,
-        ),
+    final muted = isPast ? scheme.onSurfaceVariant : scheme.onSurface;
+    return SizedBox(
+      height: 56,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 76,
+            child: Text(sip.label,
+                style: text.titleMedium?.copyWith(
+                    fontFamily: 'Barlow Condensed',
+                    fontWeight: isNext ? FontWeight.w700 : FontWeight.w500,
+                    fontSize: 20,
+                    color: isNext ? scheme.primary : muted)),
+          ),
+          SizedBox(
+            width: 28,
+            height: double.infinity,
+            child: CustomPaint(
+              painter: _NodePainter(
+                line: scheme.outlineVariant,
+                color: isNext ? scheme.primary : muted,
+                filled: isPast,
+                ring: isNext,
+                top: !isFirst,
+                bottom: !isLast,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+                isNext
+                    ? 'Next, ${_ml.format(total)} ml by then'
+                    : '${_ml.format(total)} ml by then',
+                style: text.bodySmall?.copyWith(
+                    color: isNext ? scheme.primary : scheme.onSurfaceVariant)),
+          ),
+          Text('+${sip.ml} ML', style: text.labelLarge?.copyWith(color: muted)),
+        ],
       ),
-      title: Text(sip.label,
-          style: text.bodyLarge?.copyWith(
-              fontWeight: isNext ? FontWeight.w700 : null,
-              color: isPast ? scheme.onSurfaceVariant : null)),
-      trailing: Text('${sip.ml} ml',
-          style: text.titleSmall
-              ?.copyWith(color: isPast ? scheme.onSurfaceVariant : null)),
     );
   }
+}
+
+class _NodePainter extends CustomPainter {
+  _NodePainter({
+    required this.line,
+    required this.color,
+    required this.filled,
+    required this.ring,
+    required this.top,
+    required this.bottom,
+  });
+
+  final Color line;
+  final Color color;
+  final bool filled;
+  final bool ring;
+  final bool top;
+  final bool bottom;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final stroke = Paint()
+      ..color = line
+      ..strokeWidth = 2;
+    if (top) canvas.drawLine(Offset(c.dx, 0), Offset(c.dx, c.dy - 8), stroke);
+    if (bottom) {
+      canvas.drawLine(
+          Offset(c.dx, c.dy + 8), Offset(c.dx, size.height), stroke);
+    }
+    if (ring) {
+      canvas.drawCircle(
+          c,
+          11,
+          Paint()
+            ..color = color.withValues(alpha: 0.25)
+            ..style = PaintingStyle.fill);
+    }
+    canvas.drawCircle(
+        c,
+        6,
+        Paint()
+          ..color = color
+          ..style = filled || ring ? PaintingStyle.fill : PaintingStyle.stroke
+          ..strokeWidth = 2);
+  }
+
+  @override
+  bool shouldRepaint(covariant _NodePainter old) =>
+      old.color != color || old.filled != filled || old.ring != ring;
 }

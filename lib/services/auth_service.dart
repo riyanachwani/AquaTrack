@@ -114,6 +114,19 @@ class AuthService {
     return (doc.data()?['profileSetupComplete'] as bool?) ?? false;
   }
 
+  /// Emails a password reset link.
+  Future<void> sendPasswordReset(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      // Don't reveal whether an account exists for the address.
+      if (e.code == 'user-not-found') return;
+      throw AuthFailure(AuthErrors.message(e.code));
+    } catch (_) {
+      throw const AuthFailure('Couldn\'t send the reset email. Please try again.');
+    }
+  }
+
   /// Signs out of Firebase and Google so the next sign-in starts clean.
   Future<void> signOut() async {
     try {

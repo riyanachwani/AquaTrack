@@ -111,6 +111,20 @@ class _LoginPageState extends State<LoginPage> {
                       SizedBox(height: size.height * 0.04),
                       myTextField("Enter Email"),
                       myPasswordField("Enter Password"),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () => Navigator.pushNamed(
+                            context,
+                            MyRoutes.forgotPasswordRoute,
+                            arguments: _emailController.text.trim(),
+                          ),
+                          child: const Text(
+                            'Forgot password?',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
+                      ),
                       SizedBox(height: size.height * 0.04),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 10),

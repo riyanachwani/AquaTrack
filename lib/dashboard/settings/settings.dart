@@ -6,9 +6,9 @@ import 'package:aquatrack/services/auth_service.dart';
 import 'package:aquatrack/services/hydration_repository.dart';
 import 'package:aquatrack/utils/routes.dart';
 import 'package:aquatrack/utils/validators.dart';
-import 'package:aquatrack/widgets/app_colors.dart';
-import 'package:aquatrack/widgets/brand.dart';
+import 'package:aquatrack/widgets/water.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -117,283 +117,270 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _buildSettings(BuildContext context, UserProfile profile) {
     final themeModel = Provider.of<ThemeModel>(context);
     final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final name = profile.name.trim().isEmpty ? 'Your profile' : profile.name;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
       children: [
-        Text('Settings', style: text.headlineMedium),
-        const SizedBox(height: 20),
-        _ProfileHeader(profile: profile),
-        _buildSectionHeader('Your goal'),
-        _group([
-          _editableTile(
-            Icons.flag_outlined,
-            'Daily goal',
-            '${_number(profile.targetIntake)} ml',
-            () => _edit(
-              field: 'Daily goal',
-              type: UpdateField.number,
-              current: _number(profile.targetIntake),
-              unit: 'ml',
-              validator: Validators.dailyGoal,
-              toFields: (v) => {'targetIntake': double.parse(v)},
+        Text(name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: text.displaySmall?.copyWith(height: 1)),
+        if (profile.email.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(profile.email,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+        ],
+        const SizedBox(height: 24),
+        _GoalReading(
+          goalMl: profile.targetIntake,
+          onEdit: () => _edit(
+            field: 'Daily goal',
+            type: UpdateField.number,
+            current: _number(profile.targetIntake),
+            unit: 'ml',
+            validator: Validators.dailyGoal,
+            toFields: (v) => {'targetIntake': double.parse(v)},
+          ),
+        ),
+        _section('01', 'Rhythm'),
+        _row(
+          'Wake-up time',
+          profile.wakeUpTime,
+          () => _edit(
+            field: 'Wake-up time',
+            type: UpdateField.time,
+            current: profile.wakeUpTime,
+            toFields: (v) => {'Wake-up Time': v},
+          ),
+        ),
+        _row(
+          'Bedtime',
+          profile.bedtime,
+          () => _edit(
+            field: 'Bedtime',
+            type: UpdateField.time,
+            current: profile.bedtime,
+            toFields: (v) => {'Bedtime': v},
+          ),
+        ),
+        _row('Drink schedule', null,
+            () => Navigator.pushNamed(context, MyRoutes.notificationRoute)),
+        _section('02', 'Body'),
+        _row(
+          'Gender',
+          profile.gender,
+          () => _edit(
+            field: 'Gender',
+            type: UpdateField.gender,
+            current: profile.gender,
+            toFields: (v) => {'Gender': v},
+          ),
+        ),
+        _row(
+          'Age',
+          profile.age == null ? 'Not set' : '${profile.age} yrs',
+          () => _edit(
+            field: 'Age',
+            type: UpdateField.number,
+            current: profile.age?.toString() ?? '',
+            unit: 'years',
+            validator: Validators.age,
+            toFields: (v) => {'Age': int.parse(v)},
+          ),
+        ),
+        _row(
+          'Height',
+          profile.heightCm == null
+              ? 'Not set'
+              : '${_number(profile.heightCm)} cm',
+          () => _edit(
+            field: 'Height',
+            type: UpdateField.number,
+            current: _number(profile.heightCm),
+            unit: 'cm',
+            validator: Validators.height,
+            allowDecimal: true,
+            toFields: (v) => {'Height': double.parse(v)},
+          ),
+        ),
+        _row(
+          'Weight',
+          profile.weightKg == null
+              ? 'Not set'
+              : '${_number(profile.weightKg)} kg',
+          () => _edit(
+            field: 'Weight',
+            type: UpdateField.number,
+            current: _number(profile.weightKg),
+            unit: 'kg',
+            validator: Validators.weight,
+            allowDecimal: true,
+            toFields: (v) => {'Weight': double.parse(v)},
+          ),
+        ),
+        _row(
+          'Exercise per day',
+          profile.activityMinutes == null
+              ? 'Not set'
+              : '${profile.activityMinutes} min',
+          () => _edit(
+            field: 'Exercise per day',
+            type: UpdateField.number,
+            current: profile.activityMinutes?.toString() ?? '',
+            unit: 'min',
+            validator: Validators.activityMinutes,
+            toFields: (v) => {'Activity': int.parse(v)},
+          ),
+        ),
+        _section('03', 'App'),
+        _row(
+          'Dark theme',
+          null,
+          () => context.read<ThemeModel>().toggleTheme(),
+          trailing: Switch(
+            value: themeModel.mode == ThemeMode.dark,
+            onChanged: (_) => context.read<ThemeModel>().toggleTheme(),
+          ),
+        ),
+        _row(
+            'Share AquaTrack',
+            null,
+            () => showDialog(
+                context: context, builder: (_) => const ShareDialog())),
+        _row('Send feedback', null,
+            () => Navigator.pushNamed(context, MyRoutes.feedbackRoute)),
+        _row('Privacy policy', null,
+            () => Navigator.pushNamed(context, MyRoutes.privacypolicyRoute)),
+        const SizedBox(height: 28),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: scheme.error,
+              padding: EdgeInsets.zero,
             ),
+            onPressed: _logout,
+            icon: const Icon(Icons.logout_rounded, size: 20),
+            label: const Text('Log out'),
           ),
-          _buildListTile(Icons.notifications_none_rounded, 'Drink schedule',
-              onTap: () =>
-                  Navigator.pushNamed(context, MyRoutes.notificationRoute)),
-          _editableTile(
-            Icons.wb_sunny_outlined,
-            'Wake-up time',
-            profile.wakeUpTime,
-            () => _edit(
-              field: 'Wake-up time',
-              type: UpdateField.time,
-              current: profile.wakeUpTime,
-              toFields: (v) => {'Wake-up Time': v},
-            ),
-          ),
-          _editableTile(
-            Icons.bedtime_outlined,
-            'Bedtime',
-            profile.bedtime,
-            () => _edit(
-              field: 'Bedtime',
-              type: UpdateField.time,
-              current: profile.bedtime,
-              toFields: (v) => {'Bedtime': v},
-            ),
-          ),
-        ]),
-        _buildSectionHeader('About you'),
-        _group([
-          _editableTile(
-            Icons.wc_rounded,
-            'Gender',
-            profile.gender,
-            () => _edit(
-              field: 'Gender',
-              type: UpdateField.gender,
-              current: profile.gender,
-              toFields: (v) => {'Gender': v},
-            ),
-          ),
-          _editableTile(
-            Icons.cake_outlined,
-            'Age',
-            profile.age?.toString() ?? 'Not set',
-            () => _edit(
-              field: 'Age',
-              type: UpdateField.number,
-              current: profile.age?.toString() ?? '',
-              unit: 'years',
-              validator: Validators.age,
-              toFields: (v) => {'Age': int.parse(v)},
-            ),
-          ),
-          _editableTile(
-            Icons.height_rounded,
-            'Height',
-            profile.heightCm == null
-                ? 'Not set'
-                : '${_number(profile.heightCm)} cm',
-            () => _edit(
-              field: 'Height',
-              type: UpdateField.number,
-              current: _number(profile.heightCm),
-              unit: 'cm',
-              validator: Validators.height,
-              allowDecimal: true,
-              toFields: (v) => {'Height': double.parse(v)},
-            ),
-          ),
-          _editableTile(
-            Icons.directions_run_rounded,
-            'Exercise per day',
-            profile.activityMinutes == null
-                ? 'Not set'
-                : '${profile.activityMinutes} min',
-            () => _edit(
-              field: 'Exercise per day',
-              type: UpdateField.number,
-              current: profile.activityMinutes?.toString() ?? '',
-              unit: 'min',
-              validator: Validators.activityMinutes,
-              toFields: (v) => {'Activity': int.parse(v)},
-            ),
-          ),
-          _editableTile(
-            Icons.monitor_weight_outlined,
-            'Weight',
-            profile.weightKg == null
-                ? 'Not set'
-                : '${_number(profile.weightKg)} kg',
-            () => _edit(
-              field: 'Weight',
-              type: UpdateField.number,
-              current: _number(profile.weightKg),
-              unit: 'kg',
-              validator: Validators.weight,
-              allowDecimal: true,
-              toFields: (v) => {'Weight': double.parse(v)},
-            ),
-          ),
-        ]),
-        _buildSectionHeader('App'),
-        _group([
-          _buildListTile(
-            Icons.dark_mode_outlined,
-            'Dark theme',
-            onTap: () => context.read<ThemeModel>().toggleTheme(),
-            trailing: Switch(
-              value: themeModel.mode == ThemeMode.dark,
-              onChanged: (_) => context.read<ThemeModel>().toggleTheme(),
-            ),
-          ),
-          _buildListTile(Icons.ios_share_rounded, 'Share AquaTrack',
-              onTap: () => showDialog(
-                  context: context, builder: (_) => const ShareDialog())),
-          _buildListTile(Icons.chat_bubble_outline_rounded, 'Send feedback',
-              onTap: () =>
-                  Navigator.pushNamed(context, MyRoutes.feedbackRoute)),
-          _buildListTile(Icons.privacy_tip_outlined, 'Privacy policy',
-              onTap: () =>
-                  Navigator.pushNamed(context, MyRoutes.privacypolicyRoute)),
-        ]),
-        const SizedBox(height: 20),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.error,
-          ),
-          onPressed: _logout,
-          icon: const Icon(Icons.logout_rounded),
-          label: const Text('Log out'),
         ),
       ],
     );
   }
 
-  Widget _buildSectionHeader(String title) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 24, 8, 10),
-      child: Text(
-        title.toUpperCase(),
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-              letterSpacing: 1.1,
-            ),
-      ),
-    );
-  }
-
-  /// Rows of one section on a single rounded card, split by thin lines.
-  Widget _group(List<Widget> rows) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            rows[i],
-            if (i < rows.length - 1)
-              const Divider(height: 1, indent: 64, endIndent: 16),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _editableTile(
-      IconData icon, String title, String value, VoidCallback onEdit) {
+  /// A numbered section heading, like a chapter in a spec sheet.
+  Widget _section(String number, String title) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    return _buildListTile(
-      icon,
-      title,
-      onTap: onEdit,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 32, 0, 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text(value,
-              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
-          const SizedBox(width: 6),
-          Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+          Text(number,
+              style: text.labelMedium?.copyWith(color: scheme.primary)),
+          const SizedBox(width: 12),
+          Text(title.toUpperCase(), style: text.titleLarge),
         ],
       ),
     );
   }
 
-  Widget _buildListTile(IconData icon, String title,
-      {VoidCallback? onTap, Widget? trailing}) {
+  /// One line of the sheet: what it is on the left, its value on the
+  /// right, and a hairline under it.
+  Widget _row(String label, String? value, VoidCallback onTap,
+      {Widget? trailing}) {
+    final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-      leading: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: scheme.primaryContainer,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(icon, size: 20, color: scheme.primary),
-      ),
-      title: Text(title),
-      trailing: trailing ??
-          (onTap == null
-              ? null
-              : Icon(Icons.chevron_right_rounded,
-                  color: scheme.onSurfaceVariant)),
+    return InkWell(
       onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 58),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+        ),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: text.bodyLarge)),
+            if (value != null)
+              Text(value,
+                  style: text.titleMedium?.copyWith(
+                      fontFamily: 'Barlow Condensed',
+                      fontWeight: FontWeight.w600,
+                      fontSize: 20)),
+            if (trailing != null)
+              trailing
+            else ...[
+              const SizedBox(width: 8),
+              Icon(Icons.arrow_forward_rounded,
+                  size: 18, color: scheme.onSurfaceVariant),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
 
-/// Name, email and goal at the top of Settings.
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.profile});
+/// The daily goal as a big reading next to a small filled tube, tapped
+/// to change it.
+class _GoalReading extends StatelessWidget {
+  const _GoalReading({required this.goalMl, required this.onEdit});
 
-  final UserProfile profile;
+  final double goalMl;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final name = profile.name.trim().isEmpty ? 'Your profile' : profile.name;
-    final initial = name.characters.first.toUpperCase();
-    return DeepWater(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 30,
-              backgroundColor: AppColors.sun,
-              child: Text(initial,
-                  style: text.headlineSmall?.copyWith(color: Colors.white)),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.titleLarge?.copyWith(color: Colors.white)),
-                  if (profile.email.isNotEmpty)
-                    Text(profile.email,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall?.copyWith(
-                            color: Colors.white.withValues(alpha: 0.8))),
-                ],
+    final scheme = Theme.of(context).colorScheme;
+    final ml = NumberFormat.decimalPattern().format(goalMl.round());
+    return Semantics(
+      button: true,
+      label: 'Daily goal, $ml ml. Change it',
+      child: InkWell(
+        onTap: onEdit,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          decoration: BoxDecoration(
+            border: Border.symmetric(
+                horizontal: BorderSide(color: scheme.onSurface, width: 1.5)),
+          ),
+          child: Row(
+            children: [
+              VesselGlyph(Vessel.bigBottle,
+                  width: 34,
+                  height: 64,
+                  fill: 0.7,
+                  color: scheme.onSurface,
+                  strokeWidth: 2),
+              const SizedBox(width: 18),
+              Expanded(
+                child: ExcludeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('DAILY GOAL',
+                          style: text.labelSmall
+                              ?.copyWith(color: scheme.onSurfaceVariant)),
+                      Text.rich(TextSpan(
+                        text: ml,
+                        style: text.displaySmall,
+                        children: [
+                          TextSpan(text: ' ml', style: text.titleLarge),
+                        ],
+                      )),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ],
+              Text('CHANGE',
+                  style: text.labelMedium?.copyWith(color: scheme.primary)),
+            ],
+          ),
         ),
       ),
     );

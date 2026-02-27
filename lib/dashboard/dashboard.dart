@@ -11,14 +11,13 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  int _page = 0; // Default to 0 for HomePage
-  Color _homeIconColor = Colors.blue[800]!; // Default home icon color
-  Color _settingsIconColor = Colors.grey;
+  int _page = 0; // 0 Home, 1 History, 2 Settings
 
-  @override
-  void initState() {
-    super.initState();
-  }
+  static const _tabs = [
+    (icon: Icons.water_drop, label: 'Today'),
+    (icon: Icons.bar_chart_rounded, label: 'History'),
+    (icon: Icons.settings, label: 'Settings'),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -52,63 +51,26 @@ class _DashboardPageState extends State<DashboardPage> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              IconButton(
-                onPressed: () {
-                  setState(() {
-                    _page = 0;
-                    _homeIconColor = Colors.blue[800]!; // Highlight home icon
-                    _settingsIconColor = Colors.grey;
-                  });
-                },
-                icon: Container(
-                  width: 80,
-                  height: 90,
-                  decoration: BoxDecoration(
-                    color: _homeIconColor == Colors.blue[800]
-                        ? Colors.blue[800]
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(50),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.water_drop,
-                      size: 30,
-                      color: _homeIconColor == Colors.blue[800]
-                          ? Colors.white
-                          : Colors.grey,
+              for (var i = 0; i < _tabs.length; i++)
+                IconButton(
+                  tooltip: _tabs[i].label,
+                  onPressed: () => setState(() => _page = i),
+                  icon: Container(
+                    width: 80,
+                    height: 90,
+                    decoration: BoxDecoration(
+                      color: _page == i ? Colors.blue[800] : Colors.transparent,
+                      borderRadius: BorderRadius.circular(50),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        _tabs[i].icon,
+                        size: 30,
+                        color: _page == i ? Colors.white : Colors.grey,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              IconButton(
-                onPressed: () {
-                  setState(() {
-                    _page = 2;
-                    _homeIconColor = Colors.grey;
-                    _settingsIconColor =
-                        Colors.blue[800]!; // Highlight settings icon
-                  });
-                },
-                icon: Container(
-                  width: 80,
-                  height: 90,
-                  decoration: BoxDecoration(
-                    color: _settingsIconColor == Colors.blue[800]
-                        ? Colors.blue[800]
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(50),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.settings,
-                      size: 30,
-                      color: _settingsIconColor == Colors.blue[800]
-                          ? Colors.white
-                          : Colors.grey,
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         ),

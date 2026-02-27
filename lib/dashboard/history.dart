@@ -1,5 +1,14 @@
-import 'package:flutter/material.dart';
+import 'dart:developer';
 
+import 'package:aquatrack/models/daily_total.dart';
+import 'package:aquatrack/services/hydration_repository.dart';
+import 'package:aquatrack/utils/daily_progress.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
+/// The last seven days at a glance: a bar per day against the goal, plus the
+/// weekly average, best day and current streak.
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
 
@@ -8,8 +17,223 @@ class HistoryPage extends StatefulWidget {
 }
 
 class _HistoryPageState extends State<HistoryPage> {
+  List<DailyTotal> _days = [];
+  double _target = 2000;
+  bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final repo = context.read<HydrationRepository>();
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final profile = await repo.loadProfile();
+      final items = await repo.loadRecent(days: 7);
+      if (!mounted) return;
+      setState(() {
+        _target = profile.targetIntake;
+        _days = DailyProgress.groupByDay(items, now: DateTime.now());
+        _loading = false;
+      });
+    } catch (e) {
+      log('Error loading history: $e');
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView();
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_failed) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text("Couldn't load your history."),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: _load, child: const Text('Try again')),
+          ],
+        ),
+      );
+    }
+
+    final theme = Theme.of(context);
+    final logged = _days.where((d) => d.totalMl > 0).toList();
+    final double average = logged.isEmpty
+        ? 0
+        : logged.fold<double>(0, (sum, d) => sum + d.totalMl) / logged.length;
+    final best = logged.isEmpty
+        ? null
+        : logged.reduce((a, b) => a.totalMl >= b.totalMl ? a : b);
+    final goalDays = _days.where((d) => d.totalMl >= _target).length;
+    final streak = DailyProgress.streak(_days, _target);
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 60, 20, 24),
+        children: [
+          Text('This week', style: theme.textTheme.headlineMedium),
+          const SizedBox(height: 4),
+          Text('Goal met on $goalDays of 7 days',
+              style: theme.textTheme.bodyLarge
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 24),
+          _WeekChart(days: _days, target: _target),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              _StatTile(
+                  label: 'Daily average',
+                  value: '${average.round()} ml',
+                  icon: Icons.water_drop_outlined),
+              const SizedBox(width: 12),
+              _StatTile(
+                  label: 'Streak',
+                  value: '$streak ${streak == 1 ? 'day' : 'days'}',
+                  icon: Icons.local_fire_department_outlined),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _StatTile(
+                  label: 'Best day',
+                  value: best == null
+                      ? '-'
+                      : DateFormat('EEE').format(best.day),
+                  icon: Icons.emoji_events_outlined),
+              const SizedBox(width: 12),
+              _StatTile(
+                  label: 'Drinks logged',
+                  value:
+                      '${_days.fold<int>(0, (sum, d) => sum + d.drinkCount)}',
+                  icon: Icons.local_drink_outlined),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeekChart extends StatelessWidget {
+  final List<DailyTotal> days;
+  final double target;
+
+  const _WeekChart({required this.days, required this.target});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final maxValue = days.fold<double>(target, (m, d) => d.totalMl > m ? d.totalMl : m);
+    const chartHeight = 180.0;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        children: [
+          SizedBox(
+            height: chartHeight,
+            child: Stack(
+              children: [
+                // Goal line
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: chartHeight * (target / maxValue) - 1,
+                  child: Container(height: 2, color: scheme.tertiary),
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (final day in days)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 400),
+                            height: day.totalMl <= 0
+                                ? 6
+                                : chartHeight * (day.totalMl / maxValue),
+                            decoration: BoxDecoration(
+                              color: day.totalMl >= target
+                                  ? scheme.primary
+                                  : scheme.primary.withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final day in days)
+                Expanded(
+                  child: Text(
+                    DateFormat('E').format(day.day).substring(0, 1),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+
+  const _StatTile({required this.label, required this.value, required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: theme.colorScheme.primary),
+            const SizedBox(height: 12),
+            Text(value, style: theme.textTheme.titleLarge),
+            Text(label,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ],
+        ),
+      ),
+    );
   }
 }

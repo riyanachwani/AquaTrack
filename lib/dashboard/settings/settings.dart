@@ -115,7 +115,7 @@ class _SettingsPageState extends State<SettingsPage> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
       children: [
         _buildSectionHeader('Settings'),
-        _buildListTile('assets/images/notification.png', 'Reminders',
+        _buildListTile('assets/images/notification.png', 'Drink schedule',
             onTap: () => Navigator.pushNamed(context, MyRoutes.notificationRoute)),
         _buildListTile(
           'assets/images/theme.png',

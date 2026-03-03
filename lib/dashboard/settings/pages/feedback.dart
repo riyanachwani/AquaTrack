@@ -60,26 +60,13 @@ class _FeedbackPageState extends State<FeedbackPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
           children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: scheme.secondaryContainer,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.favorite_rounded, color: scheme.secondary),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      "We'd love to hear what works, what doesn't and what you'd like next.",
-                      style: text.bodyMedium
-                          ?.copyWith(color: scheme.onSecondaryContainer),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            Text('What works, what doesn\'t, what\'s next?',
+                style: text.headlineLarge?.copyWith(height: 1.05)),
+            const SizedBox(height: 8),
+            Text(
+                'Tell us what to fix, or what you would like AquaTrack to do next.',
+                style:
+                    text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
             const SizedBox(height: 20),
             TextField(
               controller: _feedbackController,
@@ -88,6 +75,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
               maxLength: 1000,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
+                labelText: 'YOUR MESSAGE',
                 hintText: 'Type your feedback here...',
                 alignLabelWithHint: true,
               ),

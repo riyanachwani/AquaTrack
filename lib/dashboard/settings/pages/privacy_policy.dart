@@ -52,13 +52,13 @@ class PrivacyPolicyPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Privacy policy')),
       body: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
         itemCount: _sections.length + 1,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        separatorBuilder: (_, __) => const SizedBox.shrink(),
         itemBuilder: (context, i) {
           if (i == 0) {
             return Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              padding: const EdgeInsets.only(bottom: 16),
               child: Text(
                 'How AquaTrack collects, uses and protects your information.',
                 style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
@@ -67,27 +67,27 @@ class PrivacyPolicyPage extends StatelessWidget {
           }
           final section = _sections[i - 1];
           return Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.symmetric(vertical: 18),
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: scheme.outlineVariant),
+              border: Border(top: BorderSide(color: scheme.outlineVariant)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  radius: 14,
-                  backgroundColor: scheme.primaryContainer,
-                  child: Text('$i',
+                SizedBox(
+                  width: 40,
+                  child: Text(i.toString().padLeft(2, '0'),
                       style: text.labelMedium?.copyWith(color: scheme.primary)),
                 ),
-                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(section.title, style: text.titleMedium),
+                      Text(section.title.toUpperCase(),
+                          style: text.titleMedium?.copyWith(
+                              fontFamily: 'Barlow Condensed',
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8)),
                       const SizedBox(height: 6),
                       Text(section.body,
                           style: text.bodyMedium

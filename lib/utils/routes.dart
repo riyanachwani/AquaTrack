@@ -1,17 +1,13 @@
+/// Named routes used across the app.
 class MyRoutes {
-  static String splashRoute = '/';
-  static String landingRoute = '/landing';
-  static String signupRoute = '/signup';
-  static String loginRoute = '/login';
-  static String dashboardRoute = '/dashboard';
-  static String forgotPasswordRoute = '/forgotPassword';
-  static String settingsRoute = '/settings';
-  static String homeRoute = '/home';
-  static String profileSetupRoute = '/profileSetup';
-  static String historyRoute = '/history';
-  static String currentHydartionRoute = '/currentHydartion';
-  static String notificationRoute = '/notification';
-  static String feedbackRoute = '/feedback';
-  static String privacypolicyRoute = '/privacypolicy';
-
+  static const String splashRoute = '/';
+  static const String landingRoute = '/landing';
+  static const String signupRoute = '/signup';
+  static const String loginRoute = '/login';
+  static const String dashboardRoute = '/dashboard';
+  static const String forgotPasswordRoute = '/forgotPassword';
+  static const String profileSetupRoute = '/profileSetup';
+  static const String notificationRoute = '/notification';
+  static const String feedbackRoute = '/feedback';
+  static const String privacypolicyRoute = '/privacypolicy';
 }

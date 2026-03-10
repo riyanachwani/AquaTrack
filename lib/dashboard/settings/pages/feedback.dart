@@ -1,8 +1,4 @@
-import 'dart:developer';
-
-import 'package:aquatrack/main.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class FeedbackPage extends StatefulWidget {
@@ -15,31 +11,43 @@ class FeedbackPage extends StatefulWidget {
 class _FeedbackPageState extends State<FeedbackPage> {
   final TextEditingController _feedbackController = TextEditingController();
 
-  void _submitFeedback() async {
-    log("Current theme: ${Theme.of(context).brightness}");
-    String feedback = _feedbackController.text.trim();
-    if (feedback.isNotEmpty) {
-      final Uri emailUri = Uri(
-        scheme: 'mailto',
-        path: 'riyanachwani22@gmail.com',
-        queryParameters: {
-          'subject': 'App Feedback',
-          'body': feedback,
-        },
-      );
-
-      if (await canLaunchUrl(emailUri)) {
-        await launchUrl(emailUri);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Could not open email app")),
-        );
-      }
-
-      _feedbackController.clear();
-    }
+  @override
+  void dispose() {
+    _feedbackController.dispose();
+    super.dispose();
   }
 
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _submitFeedback() async {
+    final feedback = _feedbackController.text.trim();
+    if (feedback.length < 5) {
+      _showMessage('Please write a little more before sending.');
+      return;
+    }
+    final emailUri = Uri(
+      scheme: 'mailto',
+      path: 'riyanachwani22@gmail.com',
+      // Uri encodes spaces as '+' in queryParameters, which many mail apps
+      // show literally, so build the query by hand.
+      query: 'subject=${Uri.encodeComponent('AquaTrack feedback')}'
+          '&body=${Uri.encodeComponent(feedback)}',
+    );
+    try {
+      final opened = await launchUrl(emailUri);
+      if (!mounted) return;
+      if (opened) {
+        _feedbackController.clear();
+      } else {
+        _showMessage("Couldn't open an email app on this device.");
+      }
+    } catch (_) {
+      if (mounted) _showMessage("Couldn't open an email app on this device.");
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +68,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
             TextField(
               controller: _feedbackController,
               maxLines: 5,
+              maxLength: 1000,
               decoration: InputDecoration(
                 hintText: "Type your feedback here...",
                 border: OutlineInputBorder(

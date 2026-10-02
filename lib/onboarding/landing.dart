@@ -1,4 +1,6 @@
 import 'package:aquatrack/utils/routes.dart';
+import 'package:aquatrack/widgets/app_colors.dart';
+import 'package:aquatrack/widgets/brand.dart';
 import 'package:flutter/material.dart';
 
 class LandingPage extends StatelessWidget {
@@ -6,84 +8,121 @@ class LandingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      body: Stack(
+      body: Column(
         children: [
-          // Background Image
-          Image.asset(
-            "assets/images/bg2.jpg", 
-            width: double.infinity,
-            height: double.infinity,
-            fit: BoxFit.cover, // Ensures the image covers the entire screen
+          Expanded(
+            child: BubbleBackdrop(
+              borderRadius:
+                  const BorderRadius.vertical(bottom: Radius.circular(40)),
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const AppLogo(size: 40, onDark: true),
+                      const Spacer(),
+                      const Center(child: _HeroRing()),
+                      const Spacer(),
+                      Text('Discover the power of hydration',
+                          style: text.displaySmall
+                              ?.copyWith(color: Colors.white, fontSize: 34)),
+                      const SizedBox(height: 12),
+                      Text(
+                        'A daily goal built from your body and routine, '
+                        'one-tap logging and a week of progress at a glance.',
+                        style: text.bodyLarge?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.82)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-          // Foreground Content
-          Padding(
-            padding: const EdgeInsets.only(top: 150.0),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
+              child: Column(
+                children: [
+                  PrimaryButton(
+                    label: 'Get started',
+                    icon: Icons.arrow_forward_rounded,
+                    accent: true,
+                    onPressed: () =>
+                        Navigator.pushNamed(context, MyRoutes.signupRoute),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.pushNamed(context, MyRoutes.loginRoute),
+                    child: Text.rich(TextSpan(
+                      text: 'I already have an account  ',
+                      style: text.bodyMedium
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                      children: [
+                        TextSpan(
+                            text: 'Log in',
+                            style: text.labelLarge
+                                ?.copyWith(color: scheme.primary)),
+                      ],
+                    )),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A sample progress ring that previews what the home screen tracks.
+class _HeroRing extends StatelessWidget {
+  const _HeroRing();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return SizedBox(
+      width: 220,
+      height: 220,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.expand(
+            child: CircularProgressIndicator(
+              value: 0.68,
+              strokeWidth: 16,
+              strokeCap: StrokeCap.round,
+              color: AppColors.coral,
+              backgroundColor: Colors.white.withValues(alpha: 0.16),
+            ),
+          ),
+          Container(
+            width: 170,
+            height: 170,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: 0.12),
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Text Section
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                  child: Text(
-                    'Discover the Power of Hydration',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 26,
-                      color: Colors
-                          .white, // Ensure the text is visible over the background
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'YourFont',
-                    ),
-                  ),
-                ),
-                SizedBox(height: 40), // Space between text and button
-                // Button Section
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                  child: InkWell(
-                    onTap: () {
-                      Navigator.pushNamed(context, MyRoutes.signupRoute);
-                    },
-                    borderRadius: BorderRadius.circular(10),
-                    splashColor: Colors.lightBlueAccent,
-                    child: Container(
-                      width: 300, // Button width
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                      decoration: BoxDecoration(
-                        color: Color(0xFF87CEEB),
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black26,
-                            offset: Offset(0, 4),
-                            blurRadius: 8,
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Get Started',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(width: 10),
-                          Icon(
-                            Icons.arrow_forward,
-                            color: Colors.white,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(height: 140),
+                const Icon(Icons.water_drop_rounded,
+                    color: Colors.white, size: 36),
+                Text('68%',
+                    style:
+                        text.displaySmall?.copyWith(color: Colors.white)),
+                Text('of today\'s goal',
+                    style: text.bodySmall?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.8))),
               ],
             ),
           ),

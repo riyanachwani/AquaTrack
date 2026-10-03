@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:aquatrack/widgets/brand.dart';
+import 'package:aquatrack/widgets/water.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -38,14 +39,30 @@ class ShareDialog extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AppLogo(size: 64, showName: false),
-            const SizedBox(height: 16),
-            Text('Share AquaTrack',
-                style: text.titleLarge, textAlign: TextAlign.center),
-            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final (v, w, h) in const [
+                  (Vessel.glass, 22.0, 30.0),
+                  (Vessel.bottle, 20.0, 42.0),
+                  (Vessel.jug, 38.0, 46.0),
+                ]) ...[
+                  VesselGlyph(v,
+                      width: w,
+                      height: h,
+                      fill: 0.65,
+                      strokeWidth: 1.8,
+                      color: scheme.onSurface),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text('PASS IT ON', style: text.headlineMedium),
+            const SizedBox(height: 6),
             Text('Know someone who forgets to drink water? Send them the app.',
-                textAlign: TextAlign.center,
                 style:
                     text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
             const SizedBox(height: 24),

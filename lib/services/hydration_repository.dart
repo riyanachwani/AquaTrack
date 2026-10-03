@@ -151,9 +151,13 @@ class FirestoreHydrationRepository implements HydrationRepository {
   @override
   Future<Item> addDrink(Item item,
       {required double newTotal, required double target}) async {
+    // A drink logged for an earlier time keeps that time, so it lands in
+    // the right place in the day and in the right day of the week.
+    final at = item.loggedAt;
     final ref = await _records.add({
       ...item.toMap(),
-      'timestamp': FieldValue.serverTimestamp(),
+      'timestamp':
+          at == null ? FieldValue.serverTimestamp() : Timestamp.fromDate(at),
     });
     await _writeTotals(newTotal, target);
     return item.copyWith(id: ref.id, loggedAt: item.loggedAt ?? DateTime.now());

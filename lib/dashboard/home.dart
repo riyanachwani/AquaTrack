@@ -75,17 +75,18 @@ class _HomePageState extends State<HomePage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _addDrink(String iconPath, int ml) async {
+  Future<void> _addDrink(String iconPath, int ml, {DateTime? at}) async {
     final repo = context.read<HydrationRepository>();
-    final now = DateTime.now();
+    final when = at ?? DateTime.now();
     final pending = Item(
-      time: DateFormat('h:mm a').format(now),
+      time: DateFormat('h:mm a').format(when),
       image: iconPath,
       ml: ml.toDouble(),
-      loggedAt: now,
+      loggedAt: when,
     );
-    // Show it straight away, newest at the top, then save it.
-    setState(() => waterRecords = [pending, ...waterRecords]);
+    // Show it straight away in its place in the day, latest at the top,
+    // then save it.
+    setState(() => waterRecords = _byTime([pending, ...waterRecords]));
     try {
       final saved = await repo.addDrink(pending,
           newTotal: currentIntake, target: recommendedIntake);
@@ -102,6 +103,24 @@ class _HomePageState extends State<HomePage> {
           waterRecords.where((r) => !identical(r, pending)).toList());
       _showMessage("Couldn't save that drink. Please try again.");
     }
+  }
+
+  /// Latest first. Drinks without a time keep their place.
+  static List<Item> _byTime(List<Item> items) {
+    final sorted = <Item>[];
+    for (final item in items) {
+      var i = sorted.length;
+      final t = item.loggedAt;
+      if (t != null) {
+        while (i > 0) {
+          final prev = sorted[i - 1].loggedAt;
+          if (prev == null || !prev.isBefore(t)) break;
+          i--;
+        }
+      }
+      sorted.insert(i, item);
+    }
+    return sorted;
   }
 
   String get _greeting {

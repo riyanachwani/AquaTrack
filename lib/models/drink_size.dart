@@ -38,4 +38,13 @@ class DrinkSize {
     }
     return Vessel.glass;
   }
+
+  /// The smallest preset that holds [ml], or the largest one. Used to
+  /// draw and name a custom amount.
+  static DrinkSize closest(int ml) {
+    for (final p in presets) {
+      if (p.ml >= ml) return p;
+    }
+    return presets.last;
+  }
 }

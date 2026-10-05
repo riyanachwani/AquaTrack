@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:aquatrack/dashboard/listview.dart';
+import 'package:aquatrack/dashboard/pour_sheet.dart';
 import 'package:aquatrack/models/drink_size.dart';
 import 'package:aquatrack/models/item.dart';
 import 'package:aquatrack/models/user_profile.dart';
@@ -123,6 +124,12 @@ class _HomePageState extends State<HomePage> {
     return sorted;
   }
 
+  Future<void> _pourCustom([DrinkSize? start]) async {
+    final request = await showPourSheet(context, start: start);
+    if (request == null || !mounted) return;
+    await _addDrink(request.size.image, request.ml);
+  }
+
   String get _greeting {
     final hour = DateTime.now().hour;
     final part = hour < 12
@@ -196,7 +203,10 @@ class _HomePageState extends State<HomePage> {
                 nextSip: _nextSip,
               ),
             ),
-            _Shelf(onPour: (size) => _addDrink(size.image, size.ml)),
+            _Shelf(
+              onPour: (size) => _addDrink(size.image, size.ml),
+              onCustom: _pourCustom,
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
               child: Row(
@@ -389,11 +399,15 @@ class _DashPainter extends CustomPainter {
 
 /// The containers to pour from, smallest to largest, one tap each.
 class _Shelf extends StatelessWidget {
-  const _Shelf({required this.onPour});
+  const _Shelf({required this.onPour, required this.onCustom});
 
   static const height = 172.0;
 
   final ValueChanged<DrinkSize> onPour;
+
+  /// Opens the custom amount sheet, starting from a container when one was
+  /// long-pressed.
+  final void Function([DrinkSize? start]) onCustom;
 
   @override
   Widget build(BuildContext context) {
@@ -410,10 +424,20 @@ class _Shelf extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 14, 24, 4),
-            child: Text('TAP TO POUR',
-                style:
-                    text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+            padding: const EdgeInsets.fromLTRB(24, 4, 12, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text('TAP TO POUR, HOLD TO ADJUST',
+                      style: text.labelSmall
+                          ?.copyWith(color: scheme.onSurfaceVariant)),
+                ),
+                TextButton(
+                  onPressed: onCustom,
+                  child: const Text('Other amount'),
+                ),
+              ],
+            ),
           ),
           Expanded(
             child: Padding(
@@ -423,8 +447,10 @@ class _Shelf extends StatelessWidget {
                 children: [
                   for (final size in DrinkSize.presets)
                     Expanded(
-                        child:
-                            _PourButton(size: size, onTap: () => onPour(size))),
+                        child: _PourButton(
+                            size: size,
+                            onTap: () => onPour(size),
+                            onLongPress: () => onCustom(size))),
                 ],
               ),
             ),
@@ -436,10 +462,12 @@ class _Shelf extends StatelessWidget {
 }
 
 class _PourButton extends StatelessWidget {
-  const _PourButton({required this.size, required this.onTap});
+  const _PourButton(
+      {required this.size, required this.onTap, required this.onLongPress});
 
   final DrinkSize size;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -460,6 +488,7 @@ class _PourButton extends StatelessWidget {
       label: 'Log ${size.label}, ${size.ml} ml',
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(6),
         child: SizedBox(
           child: Column(

@@ -124,4 +124,23 @@ void main() {
     expect(find.text('Removed 500 ml'), findsOneWidget);
     expect(find.text('No drinks yet today'), findsOneWidget);
   });
+
+  testWidgets('a custom amount can be poured from the sheet', (tester) async {
+    final repo = FakeHydrationRepository();
+    await pumpHome(tester, repo);
+
+    await tester.tap(find.text('Other amount'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byTooltip('More'));
+      await tester.pump();
+    }
+    await tester.tap(find.text('Pour 330 ml'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(repo.today.single.ml, 330);
+    expect(find.text('1,670 ml to go'), findsWidgets);
+  });
 }

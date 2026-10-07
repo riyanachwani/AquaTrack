@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 
 /// What the user chose in the pour sheet.
 class PourRequest {
-  const PourRequest({required this.ml, required this.size});
+  const PourRequest({required this.ml, required this.size, this.at});
 
   final int ml;
+
+  /// When it was drunk, or `null` for now.
+  final DateTime? at;
 
   /// The container that holds [ml], used for the drawing and the name.
   final DrinkSize size;
@@ -38,6 +41,47 @@ class _PourSheetState extends State<_PourSheet> {
   static const maxMl = 2000.0;
 
   late double _ml = widget.startMl.toDouble().clamp(minMl, maxMl);
+
+  /// Minutes before now that the drink was had. 0 is now.
+  int _minutesAgo = 0;
+
+  /// A time picked from the clock, which wins over [_minutesAgo].
+  TimeOfDay? _picked;
+
+  static const _agoOptions = [0, 30, 60, 120];
+
+  DateTime? get _at {
+    final now = DateTime.now();
+    final picked = _picked;
+    if (picked != null) {
+      return DateTime(now.year, now.month, now.day, picked.hour, picked.minute);
+    }
+    if (_minutesAgo == 0) return null;
+    final at = now.subtract(Duration(minutes: _minutesAgo));
+    // Never step back into yesterday from just after midnight.
+    final midnight = DateTime(now.year, now.month, now.day);
+    return at.isBefore(midnight) ? midnight : at;
+  }
+
+  Future<void> _pickTime() async {
+    final now = TimeOfDay.now();
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _picked ?? now,
+      helpText: 'WHEN DID YOU DRINK IT?',
+    );
+    if (picked == null || !mounted) return;
+    // Today only, and not later than now.
+    final minutes = picked.hour * 60 + picked.minute;
+    final nowMinutes = now.hour * 60 + now.minute;
+    setState(() => _picked = minutes > nowMinutes ? now : picked);
+  }
+
+  String _agoLabel(int minutes) => minutes == 0
+      ? 'Now'
+      : minutes < 60
+          ? '$minutes min ago'
+          : '${minutes ~/ 60} h ago';
 
   void _nudge(int by) =>
       setState(() => _ml = (_ml + by).clamp(minMl, maxMl).toDouble());
@@ -111,11 +155,39 @@ class _PourSheetState extends State<_PourSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            Text('WHEN',
+                style:
+                    text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final m in _agoOptions)
+                  ChoiceChip(
+                    label: Text(_agoLabel(m)),
+                    selected: _picked == null && _minutesAgo == m,
+                    onSelected: (_) => setState(() {
+                      _picked = null;
+                      _minutesAgo = m;
+                    }),
+                  ),
+                ChoiceChip(
+                  avatar: const Icon(Icons.schedule_rounded, size: 18),
+                  label: Text(_picked == null
+                      ? 'Pick a time'
+                      : _picked!.format(context)),
+                  selected: _picked != null,
+                  onSelected: (_) => _pickTime(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
             PrimaryButton(
               label: 'Pour $ml ml',
-              onPressed: () =>
-                  Navigator.pop(context, PourRequest(ml: ml, size: size)),
+              onPressed: () => Navigator.pop(
+                  context, PourRequest(ml: ml, size: size, at: _at)),
             ),
           ],
         ),

@@ -127,7 +127,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _pourCustom([DrinkSize? start]) async {
     final request = await showPourSheet(context, start: start);
     if (request == null || !mounted) return;
-    await _addDrink(request.size.image, request.ml);
+    await _addDrink(request.size.image, request.ml, at: request.at);
   }
 
   String get _greeting {
@@ -166,7 +166,8 @@ class _HomePageState extends State<HomePage> {
           content: Text('Removed ${item.ml.round()} ml'),
           action: SnackBarAction(
             label: 'Undo',
-            onPressed: () => _addDrink(item.image, item.ml.round()),
+            onPressed: () =>
+                _addDrink(item.image, item.ml.round(), at: item.loggedAt),
           ),
         ));
     } catch (e) {

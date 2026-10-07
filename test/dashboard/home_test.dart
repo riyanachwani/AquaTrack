@@ -143,4 +143,29 @@ void main() {
     expect(repo.today.single.ml, 330);
     expect(find.text('1,670 ml to go'), findsWidgets);
   });
+
+  testWidgets('a drink can be logged for earlier in the day', (tester) async {
+    final repo = FakeHydrationRepository();
+    await pumpHome(tester, repo);
+
+    await tester.tap(find.text('Other amount'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('30 min ago'));
+    await tester.pump();
+    await tester.tap(find.text('Pour 300 ml'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final at = repo.today.single.loggedAt!;
+    final now = DateTime.now();
+    final midnight = DateTime(now.year, now.month, now.day);
+    final expected = now.subtract(const Duration(minutes: 30));
+    expect(
+        at
+            .difference(expected.isBefore(midnight) ? midnight : expected)
+            .inMinutes
+            .abs(),
+        lessThan(2));
+  });
 }

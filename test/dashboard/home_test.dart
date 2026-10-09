@@ -168,4 +168,25 @@ void main() {
             .abs(),
         lessThan(2));
   });
+
+  testWidgets('crossing the goal is celebrated once', (tester) async {
+    final repo = FakeHydrationRepository(today: [
+      Item(
+          id: 'a',
+          time: '9:00 AM',
+          image: 'assets/images/water-bottle.png',
+          ml: 1900,
+          loggedAt: DateTime.now()),
+    ]);
+    await pumpHome(tester, repo);
+
+    await pour(tester, 'Sip');
+    expect(find.textContaining('Goal reached. 2,000 ml today'), findsOneWidget);
+
+    ScaffoldMessenger.of(tester.element(find.byType(HomePage)))
+        .removeCurrentSnackBar();
+    await tester.pump();
+    await pour(tester, 'Sip');
+    expect(find.textContaining('well done'), findsNothing);
+  });
 }

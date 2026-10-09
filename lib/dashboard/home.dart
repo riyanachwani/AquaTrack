@@ -9,6 +9,7 @@ import 'package:aquatrack/services/hydration_repository.dart';
 import 'package:aquatrack/utils/daily_progress.dart';
 import 'package:aquatrack/utils/reminder_planner.dart';
 import 'package:aquatrack/utils/reminder_settings.dart';
+import 'package:aquatrack/widgets/app_colors.dart';
 import 'package:aquatrack/widgets/water.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -85,9 +86,11 @@ class _HomePageState extends State<HomePage> {
       ml: ml.toDouble(),
       loggedAt: when,
     );
+    final wasBelowGoal = currentIntake < recommendedIntake;
     // Show it straight away in its place in the day, latest at the top,
     // then save it.
     setState(() => waterRecords = _byTime([pending, ...waterRecords]));
+    if (wasBelowGoal && currentIntake >= recommendedIntake) _celebrate();
     try {
       final saved = await repo.addDrink(pending,
           newTotal: currentIntake, target: recommendedIntake);
@@ -104,6 +107,26 @@ class _HomePageState extends State<HomePage> {
           waterRecords.where((r) => !identical(r, pending)).toList());
       _showMessage("Couldn't save that drink. Please try again.");
     }
+  }
+
+  void _celebrate() {
+    final ml = NumberFormat.decimalPattern().format(currentIntake.round());
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        backgroundColor: AppColors.sun,
+        content: Row(
+          children: [
+            const Icon(Icons.water_drop_rounded, color: AppColors.ink),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text('Goal reached. $ml ml today, well done.',
+                  style: const TextStyle(
+                      color: AppColors.ink, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+      ));
   }
 
   /// Latest first. Drinks without a time keep their place.

@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:aquatrack/utils/routes.dart';
 import 'package:aquatrack/services/hydration_repository.dart';
 import 'package:aquatrack/user_info/profile_draft.dart';
+import 'package:aquatrack/widgets/brand.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -24,10 +25,19 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
   final GlobalKey<FormState> _sleepScheduleFormKey = GlobalKey<FormState>();
   final ProfileDraft _draft = ProfileDraft();
 
-  final List<String> _stepTitles = [
-    "Personal Info",
-    "Sleep Schedule",
-    "Water Intake",
+  static const _steps = [
+    (
+      title: 'Tell us about you',
+      subtitle: 'Your body and routine shape how much water you need.'
+    ),
+    (
+      title: 'Your daily rhythm',
+      subtitle: 'We spread your drinks across the hours you are awake.'
+    ),
+    (
+      title: 'Set your daily goal',
+      subtitle: 'Start with our suggestion or adjust it to suit you.'
+    ),
   ];
 
   @override
@@ -108,132 +118,85 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     }
   }
 
-  Widget _styledButton(String label, VoidCallback onTap,
-      {bool isDisabled = false}) {
-    return InkWell(
-      onTap: isDisabled ? null : onTap,
-      borderRadius: BorderRadius.circular(15),
-      splashColor: Colors.black,
-      highlightColor: Colors.black,
-      child: Container(
-        height: 50,
-        decoration: BoxDecoration(
-          color: isDisabled ? Colors.transparent : Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: Colors.black, width: 0.5),
-        ),
-        child: Center(
-          child: Text(
-            label,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-              color: isDisabled ? Colors.grey : Colors.black,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Colors.white, Color(0xFF3c576c)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomCenter,
-          ),
-          // image: DecorationImage(
-          //   image: AssetImage('assets/images/bg2.jpg'),
-          //   fit: BoxFit.cover,
-          // ),
-        ),
-        child: Column(
-          children: [
-            Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 60,
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: List.generate(_stepTitles.length, (index) {
-                      return Expanded(
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 4.0),
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: index == _currentStep
-                                ? Color(0xFF3c576c)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 7),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: _stepTitles.map((title) {
-                      int index = _stepTitles.indexOf(title);
-                      return Expanded(
-                        child: Center(
-                          child: Text(
-                            title,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: index == _currentStep
-                                  ? Color(0xFF3c576c)
-                                  : Colors.grey,
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final step = _steps[_currentStep];
+    final isLast = _currentStep == _steps.length - 1;
+    return PopScope(
+      canPop: _currentStep == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _previousStep();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 24, 0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Back',
+                      onPressed: _currentStep == 0 ? null : _previousStep,
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < _steps.length; i++)
+                            Expanded(
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                margin: const EdgeInsets.symmetric(horizontal: 3),
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: i <= _currentStep
+                                      ? scheme.primary
+                                      : scheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: _buildStep(),
-            ),
-            Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20.0, vertical: 20.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: _styledButton(
-                      "Back",
-                      _previousStep,
-                      isDisabled: _currentStep == 0,
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: _styledButton(
-                      _saving
-                          ? "Saving..."
-                          : _currentStep == _stepTitles.length - 1
-                              ? "Finish"
-                              : "Next",
-                      _nextStep,
-                    ),
-                  ),
-                ],
+                    const SizedBox(width: 16),
+                    Text('${_currentStep + 1} of ${_steps.length}',
+                        style: text.labelLarge
+                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                  ],
+                ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(step.title, style: text.headlineMedium),
+                    const SizedBox(height: 6),
+                    Text(step.subtitle,
+                        style: text.bodyLarge
+                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              Expanded(child: _buildStep()),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                child: PrimaryButton(
+                  label: isLast ? 'Start tracking' : 'Continue',
+                  icon: isLast ? Icons.check_rounded : Icons.arrow_forward_rounded,
+                  accent: isLast,
+                  loading: _saving,
+                  onPressed: _nextStep,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

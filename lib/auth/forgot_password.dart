@@ -1,5 +1,6 @@
 import 'package:aquatrack/services/auth_service.dart';
 import 'package:aquatrack/utils/validators.dart';
+import 'package:aquatrack/widgets/brand.dart';
 import 'package:flutter/material.dart';
 
 /// Lets a user request a password reset email.
@@ -52,53 +53,58 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Reset password')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Forgot your password?', style: text.headlineSmall),
-                const SizedBox(height: 8),
-                Text(
-                  _sent
-                      ? 'If an account exists for ${_emailController.text.trim()}, '
-                          'a reset link is on its way. Check your inbox and spam folder.'
-                      : 'Enter the email you signed up with and we\'ll send you a link to choose a new password.',
-                  style: text.bodyLarge,
+    final scheme = Theme.of(context).colorScheme;
+    return AuthShell(
+      title: 'Reset your password',
+      subtitle: 'We\'ll email you a link to choose a new one.',
+      showBack: true,
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_sent)
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: scheme.tertiary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                const SizedBox(height: 24),
-                if (!_sent)
-                  TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    validator: Validators.email,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon: Icon(Icons.mail_outline),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.mark_email_read_outlined,
+                        color: scheme.tertiary, size: 28),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        'If an account exists for ${_emailController.text.trim()}, '
+                        'a reset link is on its way. Check your inbox and spam folder.',
+                        style: text.bodyMedium,
+                      ),
                     ),
-                    onFieldSubmitted: (_) => _send(),
-                  ),
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _sending
-                      ? null
-                      : _sent
-                          ? () => Navigator.pop(context)
-                          : _send,
-                  child: Text(_sending
-                      ? 'Sending...'
-                      : _sent
-                          ? 'Back to log in'
-                          : 'Send reset link'),
+                  ],
                 ),
-              ],
+              )
+            else
+              TextFormField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                validator: Validators.email,
+                autofillHints: const [AutofillHints.email],
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.alternate_email_rounded),
+                ),
+                onFieldSubmitted: (_) => _send(),
+              ),
+            const SizedBox(height: 24),
+            PrimaryButton(
+              label: _sent ? 'Back to log in' : 'Send reset link',
+              loading: _sending,
+              onPressed: _sent ? () => Navigator.pop(context) : _send,
             ),
-          ),
+          ],
         ),
       ),
     );

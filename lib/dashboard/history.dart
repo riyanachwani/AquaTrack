@@ -1,9 +1,12 @@
 import 'dart:developer';
 
 import 'package:aquatrack/models/daily_total.dart';
+import 'package:aquatrack/models/drink_size.dart';
+import 'package:aquatrack/models/item.dart';
 import 'package:aquatrack/services/hydration_repository.dart';
 import 'package:aquatrack/utils/daily_progress.dart';
 import 'package:aquatrack/widgets/app_colors.dart';
+import 'package:aquatrack/widgets/water.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -20,6 +23,7 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage> {
   List<DailyTotal> _days = [];
+  List<Item> _items = [];
   double _target = 2000;
   bool _loading = true;
   bool _failed = false;
@@ -42,6 +46,7 @@ class _HistoryPageState extends State<HistoryPage> {
       if (!mounted) return;
       setState(() {
         _target = profile.targetIntake;
+        _items = items;
         _days = DailyProgress.groupByDay(items, now: DateTime.now());
         _loading = false;
       });
@@ -54,6 +59,20 @@ class _HistoryPageState extends State<HistoryPage> {
         });
       }
     }
+  }
+
+  void _showDay(DailyTotal day) {
+    final drinks = _items
+        .where((i) =>
+            i.loggedAt != null && DailyProgress.isSameDay(i.loggedAt!, day.day))
+        .toList()
+      ..sort((a, b) => b.loggedAt!.compareTo(a.loggedAt!));
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => _DaySheet(day: day, drinks: drinks, target: _target),
+    );
   }
 
   @override
@@ -116,7 +135,10 @@ class _HistoryPageState extends State<HistoryPage> {
           Text('LITRES DRUNK EACH DAY',
               style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
           const SizedBox(height: 12),
-          _TubeRack(days: _days, target: _target),
+          _TubeRack(days: _days, target: _target, onDay: _showDay),
+          const SizedBox(height: 10),
+          Text('Tap a tube to see that day\'s drinks.',
+              style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
           const SizedBox(height: 32),
           const Divider(),
           IntrinsicHeight(
@@ -161,10 +183,12 @@ class _HistoryPageState extends State<HistoryPage> {
 /// A rack of seven test tubes, one per day, each filled to that day's
 /// total, with a dashed line across them at the goal.
 class _TubeRack extends StatelessWidget {
-  const _TubeRack({required this.days, required this.target});
+  const _TubeRack(
+      {required this.days, required this.target, required this.onDay});
 
   final List<DailyTotal> days;
   final double target;
+  final ValueChanged<DailyTotal> onDay;
 
   static const tubeHeight = 230.0;
 
@@ -187,30 +211,39 @@ class _TubeRack extends StatelessWidget {
                 children: [
                   for (final day in days)
                     Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              day.totalMl <= 0
-                                  ? '-'
-                                  : (day.totalMl / 1000).toStringAsFixed(1),
-                              style: text.titleMedium?.copyWith(
-                                fontFamily: 'Barlow Condensed',
-                                color: day.totalMl >= target
-                                    ? scheme.onSurface
-                                    : scheme.onSurfaceVariant,
+                      child: Semantics(
+                        button: true,
+                        label: '${DateFormat('EEEE').format(day.day)}, '
+                            '${day.totalMl.round()} ml',
+                        child: InkWell(
+                          onTap: () => onDay(day),
+                          child: ExcludeSemantics(
+                              child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  day.totalMl <= 0
+                                      ? '-'
+                                      : (day.totalMl / 1000).toStringAsFixed(1),
+                                  style: text.titleMedium?.copyWith(
+                                    fontFamily: 'Barlow Condensed',
+                                    color: day.totalMl >= target
+                                        ? scheme.onSurface
+                                        : scheme.onSurfaceVariant,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          _Tube(
-                            height: tubeHeight,
-                            fill: (day.totalMl / top).clamp(0.0, 1.0),
-                            met: day.totalMl >= target,
-                          ),
-                        ],
+                              const SizedBox(height: 4),
+                              _Tube(
+                                height: tubeHeight,
+                                fill: (day.totalMl / top).clamp(0.0, 1.0),
+                                met: day.totalMl >= target,
+                              ),
+                            ],
+                          )),
+                        ),
                       ),
                     ),
                 ],
@@ -388,6 +421,93 @@ class _Figure extends StatelessWidget {
                     text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The drinks of one day, opened from its tube.
+class _DaySheet extends StatelessWidget {
+  const _DaySheet(
+      {required this.day, required this.drinks, required this.target});
+
+  final DailyTotal day;
+  final List<Item> drinks;
+  final double target;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final ml = NumberFormat.decimalPattern();
+    final met = day.totalMl >= target;
+    return ConstrainedBox(
+      constraints:
+          BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+        children: [
+          Text(DateFormat('EEEE d MMMM').format(day.day).toUpperCase(),
+              style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+          const SizedBox(height: 4),
+          Text.rich(TextSpan(
+            text: ml.format(day.totalMl.round()),
+            style: text.displaySmall,
+            children: [
+              TextSpan(
+                  text: ' / ${ml.format(target.round())} ml',
+                  style: text.titleLarge
+                      ?.copyWith(color: scheme.onSurfaceVariant)),
+            ],
+          )),
+          const SizedBox(height: 4),
+          Text(
+              met
+                  ? 'Goal met.'
+                  : '${ml.format((target - day.totalMl).round())} ml short of the goal.',
+              style: text.bodyMedium?.copyWith(
+                  color: met ? scheme.primary : scheme.onSurfaceVariant)),
+          const SizedBox(height: 16),
+          const Divider(),
+          if (drinks.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Text('Nothing logged this day.',
+                  style: text.bodyMedium
+                      ?.copyWith(color: scheme.onSurfaceVariant)),
+            ),
+          for (final drink in drinks)
+            Container(
+              height: 56,
+              decoration: BoxDecoration(
+                  border:
+                      Border(bottom: BorderSide(color: scheme.outlineVariant))),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 84,
+                    child: Text(DateFormat('h:mm a').format(drink.loggedAt!),
+                        style: text.titleMedium?.copyWith(
+                            fontFamily: 'Barlow Condensed',
+                            fontWeight: FontWeight.w600,
+                            fontSize: 19)),
+                  ),
+                  VesselGlyph(DrinkSize.vesselFor(drink.image),
+                      width: 18,
+                      height: 26,
+                      fill: 0.6,
+                      strokeWidth: 1.5,
+                      color: scheme.onSurface),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: Text(DrinkSize.labelFor(drink.image),
+                          style: text.bodyLarge)),
+                  Text('+${drink.ml.round()} ML', style: text.labelLarge),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

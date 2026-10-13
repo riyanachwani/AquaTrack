@@ -23,6 +23,9 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage> {
   List<DailyTotal> _days = [];
+
+  /// The last four weeks, oldest first. [_days] is its last seven.
+  List<DailyTotal> _month = [];
   List<Item> _items = [];
   double _target = 2000;
   bool _loading = true;
@@ -42,12 +45,13 @@ class _HistoryPageState extends State<HistoryPage> {
     });
     try {
       final profile = await repo.loadProfile();
-      final items = await repo.loadRecent(days: 7);
+      final items = await repo.loadRecent(days: 28);
       if (!mounted) return;
       setState(() {
         _target = profile.targetIntake;
         _items = items;
-        _days = DailyProgress.groupByDay(items, now: DateTime.now());
+        _month = DailyProgress.groupByDay(items, now: DateTime.now(), days: 28);
+        _days = _month.sublist(_month.length - 7);
         _loading = false;
       });
     } catch (e) {
@@ -102,7 +106,8 @@ class _HistoryPageState extends State<HistoryPage> {
         ? null
         : logged.reduce((a, b) => a.totalMl >= b.totalMl ? a : b);
     final goalDays = _days.where((d) => d.totalMl >= _target).length;
-    final streak = DailyProgress.streak(_days, _target);
+    final streak = DailyProgress.streak(_month, _target);
+    final monthGoalDays = _month.where((d) => d.totalMl >= _target).length;
     final ml = NumberFormat.decimalPattern();
 
     return RefreshIndicator(
@@ -174,10 +179,157 @@ class _HistoryPageState extends State<HistoryPage> {
             ),
           ),
           const Divider(),
+          const SizedBox(height: 32),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text('LAST FOUR WEEKS',
+                    style: text.labelSmall
+                        ?.copyWith(color: scheme.onSurfaceVariant)),
+              ),
+              Text('$monthGoalDays OF 28 AT GOAL',
+                  style: text.labelSmall?.copyWith(color: scheme.primary)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _MonthGrid(days: _month, target: _target, onDay: _showDay),
         ],
       ),
     );
   }
+}
+
+/// Four weeks as a grid of small wells, each filled as far as that day
+/// got towards the goal, with a ring round the days the goal was met.
+class _MonthGrid extends StatelessWidget {
+  const _MonthGrid(
+      {required this.days, required this.target, required this.onDay});
+
+  final List<DailyTotal> days;
+  final double target;
+  final ValueChanged<DailyTotal> onDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final water = AppColors.water(Theme.of(context).brightness);
+    final now = DateTime.now();
+    final rows = [
+      for (var i = 0; i < days.length; i += 7) days.sublist(i, i + 7)
+    ];
+    return Column(
+      children: [
+        Row(
+          children: [
+            for (final d in rows.first)
+              Expanded(
+                child: Text(DateFormat('E').format(d.day)[0],
+                    textAlign: TextAlign.center,
+                    style: text.labelSmall
+                        ?.copyWith(color: scheme.onSurfaceVariant)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        for (final week in rows)
+          Row(
+            children: [
+              for (final d in week)
+                Expanded(
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: Padding(
+                      padding: const EdgeInsets.all(3),
+                      child: Semantics(
+                        button: true,
+                        label: '${DateFormat('EEEE d MMMM').format(d.day)}, '
+                            '${d.totalMl.round()} ml',
+                        child: InkWell(
+                          onTap: () => onDay(d),
+                          child: ExcludeSemantics(
+                            child: CustomPaint(
+                              painter: _WellPainter(
+                                fill: target <= 0
+                                    ? 0
+                                    : (d.totalMl / target).clamp(0.0, 1.0),
+                                met: d.totalMl >= target,
+                                today: DailyProgress.isSameDay(d.day, now),
+                                water: water,
+                                outline: scheme.outlineVariant,
+                                ink: scheme.onSurface,
+                              ),
+                              child: Center(
+                                child: Text('${d.day.day}',
+                                    style: text.labelSmall?.copyWith(
+                                        letterSpacing: 0,
+                                        color: d.totalMl >= target * 0.6
+                                            ? AppColors.foam
+                                            : scheme.onSurfaceVariant)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _WellPainter extends CustomPainter {
+  _WellPainter({
+    required this.fill,
+    required this.met,
+    required this.today,
+    required this.water,
+    required this.outline,
+    required this.ink,
+  });
+
+  final double fill;
+  final bool met;
+  final bool today;
+  final List<Color> water;
+  final Color outline;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final body = RRect.fromRectAndRadius(rect, const Radius.circular(5));
+    canvas.save();
+    canvas.clipRRect(body);
+    if (fill > 0) {
+      final top = size.height * (1 - fill);
+      canvas.drawRect(
+          Rect.fromLTRB(0, top, size.width, size.height),
+          Paint()
+            ..shader = LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: met
+                        ? water
+                        : [for (final c in water) c.withValues(alpha: 0.5)])
+                .createShader(rect));
+    }
+    canvas.restore();
+    canvas.drawRRect(
+        body,
+        Paint()
+          ..color = today ? ink : outline
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = today ? 2 : 1);
+  }
+
+  @override
+  bool shouldRepaint(covariant _WellPainter old) =>
+      old.fill != fill || old.met != met || old.today != today;
 }
 
 /// A rack of seven test tubes, one per day, each filled to that day's

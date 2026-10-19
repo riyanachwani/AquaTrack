@@ -1,15 +1,19 @@
+import 'dart:convert';
+
 import 'package:aquatrack/dashboard/settings/utils/share_dialog.dart';
 import 'package:aquatrack/dashboard/settings/utils/update_dialog.dart';
 import 'package:aquatrack/main.dart';
 import 'package:aquatrack/models/user_profile.dart';
 import 'package:aquatrack/services/auth_service.dart';
 import 'package:aquatrack/services/hydration_repository.dart';
+import 'package:aquatrack/utils/history_csv.dart';
 import 'package:aquatrack/utils/routes.dart';
 import 'package:aquatrack/utils/validators.dart';
 import 'package:aquatrack/widgets/water.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -47,6 +51,32 @@ class _SettingsPageState extends State<SettingsPage> {
     // Clear the whole stack so Back can't return to the dashboard.
     Navigator.pushNamedAndRemoveUntil(
         context, MyRoutes.loginRoute, (route) => false);
+  }
+
+  /// Shares the last 90 days of drinks as a CSV file.
+  Future<void> _exportHistory() async {
+    final repo = context.read<HydrationRepository>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final items = await repo.loadRecent(days: 90);
+      if (items.isEmpty) {
+        messenger.showSnackBar(
+            const SnackBar(content: Text('Nothing logged yet to export.')));
+        return;
+      }
+      final csv = HistoryCsv.build(items);
+      await Share.shareXFiles(
+        [
+          XFile.fromData(utf8.encode(csv),
+              mimeType: 'text/csv', name: 'aquatrack-history.csv'),
+        ],
+        fileNameOverrides: ['aquatrack-history.csv'],
+        subject: 'AquaTrack history',
+      );
+    } catch (e) {
+      messenger.showSnackBar(const SnackBar(
+          content: Text("Couldn't export your history. Please try again.")));
+    }
   }
 
   static String _number(num? value) {
@@ -245,6 +275,7 @@ class _SettingsPageState extends State<SettingsPage> {
             onChanged: (_) => context.read<ThemeModel>().toggleTheme(),
           ),
         ),
+        _row('Export history (CSV)', null, _exportHistory),
         _row(
             'Share AquaTrack',
             null,

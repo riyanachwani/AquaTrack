@@ -153,9 +153,7 @@ class _HistoryPageState extends State<HistoryPage> {
                     value: ml.format(average.round()),
                     label: 'ML A DAY ON AVERAGE'),
                 const VerticalDivider(width: 1),
-                _Figure(
-                    value: '$streak',
-                    label: streak == 1 ? 'DAY STREAK' : 'DAYS STREAK'),
+                _Figure(value: '$streak', label: 'DAY STREAK'),
               ],
             ),
           ),

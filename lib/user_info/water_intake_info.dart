@@ -1,6 +1,8 @@
 import 'package:aquatrack/user_info/profile_draft.dart';
 import 'package:aquatrack/utils/hydration_calculator.dart';
+import 'package:aquatrack/widgets/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 class WaterIntakeInfoPage extends StatefulWidget {
   final ProfileDraft draft;
@@ -12,6 +14,9 @@ class WaterIntakeInfoPage extends StatefulWidget {
 }
 
 class _WaterIntakeInfoPageState extends State<WaterIntakeInfoPage> {
+  static const _glassMl = 250;
+  static final _ml = NumberFormat.decimalPattern();
+
   late final double recommendedIntake;
   late double targetIntake;
 
@@ -25,174 +30,126 @@ class _WaterIntakeInfoPageState extends State<WaterIntakeInfoPage> {
     widget.draft.targetIntake = targetIntake;
   }
 
+  void _setTarget(double value) {
+    // Saved once, when the user finishes setup.
+    setState(() => targetIntake = value);
+    widget.draft.targetIntake = value;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final glasses = (targetIntake / _glassMl).round();
+    final isRecommended = (targetIntake - recommendedIntake).abs() < 1;
     return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 40),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Section: Recommended Intake
-            Row(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(32),
+              gradient: const LinearGradient(
+                colors: AppColors.headerGradient,
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: Column(
               children: [
-                SizedBox(width: 20),
-                RichText(
-                  text: TextSpan(
+                const Icon(Icons.water_drop_rounded,
+                    color: Colors.white, size: 40),
+                const SizedBox(height: 8),
+                Text.rich(
+                  TextSpan(
+                    text: _ml.format(targetIntake.round()),
+                    style: text.displayLarge?.copyWith(color: Colors.white),
                     children: [
                       TextSpan(
-                        text: "Ideal Water Intake: ",
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      TextSpan(
-                        text: "${recommendedIntake.toStringAsFixed(0)} ml",
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
+                        text: ' ml',
+                        style: text.headlineSmall?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.8)),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(height: 4),
+                Text('About $glasses glasses of $_glassMl ml a day',
+                    style: text.bodyLarge?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.85))),
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (var i = 0; i < glasses.clamp(0, 24); i++)
+                      Icon(Icons.local_drink_rounded,
+                          size: 22,
+                          color: i.isEven
+                              ? Colors.white
+                              : Colors.white.withValues(alpha: 0.7)),
+                  ],
+                ),
               ],
             ),
-            // Glass Image and Vertical Slider
-            SizedBox(height: 20),
-            Row(
+          ),
+          const SizedBox(height: 28),
+          Slider(
+            value: targetIntake,
+            min: HydrationCalculator.minGoalMl,
+            max: HydrationCalculator.maxGoalMl,
+            // 50 ml steps
+            divisions: ((HydrationCalculator.maxGoalMl -
+                        HydrationCalculator.minGoalMl) /
+                    50)
+                .round(),
+            label: '${_ml.format(targetIntake.round())} ml',
+            onChanged: _setTarget,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Glass Image (Left)
-                Flexible(
-                  flex: 3,
-                  child: Image.asset(
-                    'assets/images/glass.png',
-                    height: 450,
-                  ),
-                ),
-
-                // Vertical Slider and Target Display
+                Text('${_ml.format(HydrationCalculator.minGoalMl)} ml',
+                    style: text.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant)),
+                Text('${_ml.format(HydrationCalculator.maxGoalMl)} ml',
+                    style: text.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+            decoration: BoxDecoration(
+              color: scheme.tertiary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.auto_awesome_rounded, color: scheme.tertiary),
+                const SizedBox(width: 12),
                 Expanded(
-                  flex: 2,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Set Target Text
-                      Text(
-                        "Set Target",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      SizedBox(height: 10),
-
-                      // Fancy Vertical Slider
-                      Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // Custom Background with Tick Marks
-                          Container(
-                            width: 20,
-                            height: 400,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(15),
-                              gradient: LinearGradient(
-                                colors: [
-                                  Colors.lightBlue.shade100,
-                                  Colors.blue.shade300,
-                                ],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              ),
-                            ),
-                            child: CustomPaint(
-                              painter: TickMarkPainter(),
-                            ),
-                          ),
-
-                          // Vertical Slider
-                          Positioned(
-                            top: 0,
-                            bottom: 0,
-                            child: RotatedBox(
-                              quarterTurns: -1,
-                              child: SliderTheme(
-                                data: SliderTheme.of(context).copyWith(
-                                  trackHeight: 0, // Hide default track
-                                  thumbShape: const RoundSliderThumbShape(
-                                    enabledThumbRadius: 10,
-                                    elevation: 3,
-                                    pressedElevation: 6,
-                                  ),
-                                  thumbColor: Colors.white, // White dragger
-                                  overlayShape: SliderComponentShape.noOverlay,
-                                ),
-                                child: Slider(
-                                  value: targetIntake,
-                                  min: HydrationCalculator.minGoalMl,
-                                  max: HydrationCalculator.maxGoalMl,
-                                  // 50 ml steps
-                                  divisions: ((HydrationCalculator.maxGoalMl -
-                                              HydrationCalculator.minGoalMl) /
-                                          50)
-                                      .round(),
-                                  onChanged: (value) {
-                                    // Saved once, when the user taps Finish.
-                                    setState(() => targetIntake = value);
-                                    widget.draft.targetIntake = value;
-                                  },
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      SizedBox(height: 10),
-
-                      // Target Display
-                      Text(
-                        '${targetIntake.toStringAsFixed(0)} ml',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    'Suggested for you: ${_ml.format(recommendedIntake.round())} ml',
+                    style: text.bodyMedium,
                   ),
                 ),
+                if (!isRecommended)
+                  TextButton(
+                    onPressed: () => _setTarget(recommendedIntake),
+                    child: const Text('Use it'),
+                  ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
-}
-
-class TickMarkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.blue.shade600
-      ..strokeWidth = 2;
-
-    const tickInterval = 40.0; // Adjusted for better alignment
-    for (double y = 0; y < size.height; y += tickInterval) {
-      canvas.drawLine(
-        Offset(size.width * 0.7, y), // Start of tick
-        Offset(size.width, y), // End of tick
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

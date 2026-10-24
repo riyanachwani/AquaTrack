@@ -1,59 +1,97 @@
+import 'package:aquatrack/models/drink_size.dart';
+import 'package:aquatrack/models/item.dart';
 import 'package:flutter/material.dart';
-import '../models/item.dart'; // Import the Item model
 
+/// Today's drinks as a list of tiles. It doesn't scroll by itself, so it
+/// can sit inside the home screen's scroll view.
 class ItemListView extends StatelessWidget {
-  final List<Item> items; // Accepting a list of items
+  final List<Item> items;
 
   const ItemListView({super.key, required this.items});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context).brightness;
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        final item = items[index];
-        return Card(
-          elevation: 2,
-          color: theme == Brightness.dark ? Colors.white : Colors.black,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    if (items.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainer,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Column(
+          children: [
+            Icon(Icons.local_drink_outlined,
+                size: 36, color: scheme.onSurfaceVariant),
+            const SizedBox(height: 8),
+            Text('No drinks yet today', style: text.titleMedium),
+            const SizedBox(height: 4),
+            Text('Tap Add drink to log your first glass.',
+                style: text.bodyMedium
+                    ?.copyWith(color: scheme.onSurfaceVariant)),
+          ],
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final item in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _DrinkTile(item: item),
           ),
-          margin: const EdgeInsets.symmetric(vertical: 8.0),
-          child: ListTile(
-            onTap: () {
-              // Example: Perform some action or navigate
-              print("${item.time}");
-            },
-            leading: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                item.image,
-                height: 40,
-                width: 40,
-                fit: BoxFit.cover,
-              ),
+      ],
+    );
+  }
+}
+
+class _DrinkTile extends StatelessWidget {
+  const _DrinkTile({required this.item});
+
+  final Item item;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 20, 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: BorderRadius.circular(14),
             ),
-            title: Text(
-              item.time,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-                color: theme == Brightness.dark ? Colors.black : Colors.white,
-              ),
-            ),
-            trailing: Text(
-              "${item.ml} ml",
-              textScaleFactor: 1.2,
-              style: TextStyle(
-                color: theme == Brightness.dark ? Colors.black : Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
+            child: Image.asset(item.image,
+                errorBuilder: (_, __, ___) =>
+                    Icon(Icons.water_drop_rounded, color: scheme.primary)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(DrinkSize.labelFor(item.image), style: text.titleSmall),
+                Text(item.time,
+                    style: text.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant)),
+              ],
             ),
           ),
-        );
-      },
+          Text('+${item.ml.round()} ml',
+              style: text.titleMedium?.copyWith(color: scheme.primary)),
+        ],
+      ),
     );
   }
 }

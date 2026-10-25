@@ -7,7 +7,11 @@ import 'package:flutter/material.dart';
 class ItemListView extends StatelessWidget {
   final List<Item> items;
 
-  const ItemListView({super.key, required this.items});
+  /// Called when a saved drink is swiped away. Drinks that are still
+  /// being saved can't be removed yet.
+  final ValueChanged<Item>? onDelete;
+
+  const ItemListView({super.key, required this.items, this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +43,33 @@ class ItemListView extends StatelessWidget {
         for (final item in items)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: _DrinkTile(item: item),
+            child: onDelete == null || item.id == null
+                ? _DrinkTile(item: item)
+                : Dismissible(
+                    key: ValueKey(item.id),
+                    direction: DismissDirection.endToStart,
+                    onDismissed: (_) => onDelete!(item),
+                    background: Container(
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      decoration: BoxDecoration(
+                        color: scheme.errorContainer,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text('Remove',
+                              style: text.labelLarge
+                                  ?.copyWith(color: scheme.onErrorContainer)),
+                          const SizedBox(width: 8),
+                          Icon(Icons.delete_outline_rounded,
+                              color: scheme.onErrorContainer),
+                        ],
+                      ),
+                    ),
+                    child: _DrinkTile(item: item),
+                  ),
           ),
       ],
     );

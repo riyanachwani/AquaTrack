@@ -123,6 +123,33 @@ class _HomePageState extends State<HomePage> {
         DateTime.now(),
       );
 
+  /// Removes a drink logged by mistake, with an undo that logs it again.
+  Future<void> _deleteDrink(Item item) async {
+    final repo = context.read<HydrationRepository>();
+    final before = waterRecords;
+    setState(() =>
+        waterRecords = waterRecords.where((r) => r.id != item.id).toList());
+    try {
+      await repo.deleteDrink(item,
+          newTotal: currentIntake, target: recommendedIntake);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text('Removed ${item.ml.round()} ml'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => _addDrink(item.image, item.ml.round()),
+          ),
+        ));
+    } catch (e) {
+      log("Error deleting drink: $e");
+      if (!mounted) return;
+      setState(() => waterRecords = before);
+      _showMessage("Couldn't remove that drink. Please try again.");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -148,9 +175,8 @@ class _HomePageState extends State<HomePage> {
           Center(
             child: _WaterRing(
               percent: currentIntakePercentage,
-              caption: goalMet
-                  ? 'Goal reached'
-                  : '${ml.format(remaining)} ml to go',
+              caption:
+                  goalMet ? 'Goal reached' : '${ml.format(remaining)} ml to go',
             ),
           ),
           const SizedBox(height: 24),
@@ -226,7 +252,15 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
           const SizedBox(height: 12),
-          ItemListView(items: waterRecords),
+          ItemListView(items: waterRecords, onDelete: _deleteDrink),
+          if (waterRecords.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('Swipe a drink to the left to remove it.',
+                  textAlign: TextAlign.center,
+                  style:
+                      text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+            ),
         ],
       ),
     );
@@ -432,8 +466,8 @@ class _DrinkOption extends StatelessWidget {
               const SizedBox(height: 8),
               Text('${size.ml} ml', style: text.titleSmall),
               Text(size.label,
-                  style: text.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant)),
+                  style:
+                      text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
             ],
           ),
         ),

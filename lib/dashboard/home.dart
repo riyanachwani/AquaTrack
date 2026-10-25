@@ -423,9 +423,13 @@ class _Stat extends StatelessWidget {
                       BoxDecoration(color: color, shape: BoxShape.circle),
                 ),
                 const SizedBox(width: 6),
-                Text(label,
-                    style: text.labelMedium
-                        ?.copyWith(color: scheme.onSurfaceVariant)),
+                Flexible(
+                  child: Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.labelMedium
+                          ?.copyWith(color: scheme.onSurfaceVariant)),
+                ),
               ],
             ),
             const SizedBox(height: 4),
@@ -459,16 +463,19 @@ class _DrinkOption extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(10),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset(size.image, width: 40, height: 40),
-              const SizedBox(height: 8),
-              Text('${size.ml} ml', style: text.titleSmall),
-              Text(size.label,
-                  style:
-                      text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-            ],
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Image.asset(size.image, width: 40, height: 40),
+                const SizedBox(height: 8),
+                Text('${size.ml} ml', style: text.titleSmall),
+                Text(size.label,
+                    style: text.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant)),
+              ],
+            ),
           ),
         ),
       ),

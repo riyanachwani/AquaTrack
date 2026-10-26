@@ -6,6 +6,8 @@ import 'package:aquatrack/services/auth_service.dart';
 import 'package:aquatrack/services/hydration_repository.dart';
 import 'package:aquatrack/utils/routes.dart';
 import 'package:aquatrack/utils/validators.dart';
+import 'package:aquatrack/widgets/app_colors.dart';
+import 'package:aquatrack/widgets/brand.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -78,7 +80,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
     if (saved == true && mounted) {
-      messenger.showSnackBar(SnackBar(content: Text('$field updated')));
+      messenger.showSnackBar(SnackBar(content: Text('${field[0].toUpperCase()}${field.substring(1)} updated')));
       _reload();
     }
   }
@@ -111,154 +113,257 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _buildSettings(BuildContext context, UserProfile profile) {
     final themeModel = Provider.of<ThemeModel>(context);
+    final text = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 50),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        _buildSectionHeader('Settings'),
-        _buildListTile('assets/images/notification.png', 'Drink schedule',
-            onTap: () => Navigator.pushNamed(context, MyRoutes.notificationRoute)),
-        _buildListTile(
-          'assets/images/theme.png',
-          'Dark theme',
-          trailing: Switch(
-            value: themeModel.mode == ThemeMode.dark,
-            onChanged: (_) => context.read<ThemeModel>().toggleTheme(),
+        Text('Settings', style: text.headlineMedium),
+        const SizedBox(height: 20),
+        _ProfileHeader(profile: profile),
+        _buildSectionHeader('Your goal'),
+        _group([
+          _editableTile(
+            Icons.flag_outlined,
+            'Daily goal',
+            '${_number(profile.targetIntake)} ml',
+            () => _edit(
+              field: 'Daily goal',
+              type: UpdateField.number,
+              current: _number(profile.targetIntake),
+              unit: 'ml',
+              validator: Validators.dailyGoal,
+              toFields: (v) => {'targetIntake': double.parse(v)},
+            ),
           ),
-        ),
-        _editableTile(
-          'assets/images/ribbon.png',
-          'Daily Goal',
-          '${_number(profile.targetIntake)} ml',
-          () => _edit(
-            field: 'Daily Goal',
-            type: UpdateField.number,
-            current: _number(profile.targetIntake),
-            unit: 'ml',
-            validator: Validators.dailyGoal,
-            toFields: (v) => {'targetIntake': double.parse(v)},
+          _buildListTile(Icons.notifications_none_rounded, 'Drink schedule',
+              onTap: () =>
+                  Navigator.pushNamed(context, MyRoutes.notificationRoute)),
+          _editableTile(
+            Icons.wb_sunny_outlined,
+            'Wake-up time',
+            profile.wakeUpTime,
+            () => _edit(
+              field: 'Wake-up time',
+              type: UpdateField.time,
+              current: profile.wakeUpTime,
+              toFields: (v) => {'Wake-up Time': v},
+            ),
           ),
-        ),
-        _editableTile(
-          'assets/images/gender.png',
-          'Gender',
-          profile.gender,
-          () => _edit(
-            field: 'Gender',
-            type: UpdateField.gender,
-            current: profile.gender,
-            toFields: (v) => {'Gender': v},
+          _editableTile(
+            Icons.bedtime_outlined,
+            'Bedtime',
+            profile.bedtime,
+            () => _edit(
+              field: 'Bedtime',
+              type: UpdateField.time,
+              current: profile.bedtime,
+              toFields: (v) => {'Bedtime': v},
+            ),
           ),
-        ),
-        _editableTile(
-          'assets/images/age-group.png',
-          'Age',
-          profile.age?.toString() ?? 'Not set',
-          () => _edit(
-            field: 'Age',
-            type: UpdateField.number,
-            current: profile.age?.toString() ?? '',
-            unit: 'years',
-            validator: Validators.age,
-            toFields: (v) => {'Age': int.parse(v)},
+        ]),
+        _buildSectionHeader('About you'),
+        _group([
+          _editableTile(
+            Icons.wc_rounded,
+            'Gender',
+            profile.gender,
+            () => _edit(
+              field: 'Gender',
+              type: UpdateField.gender,
+              current: profile.gender,
+              toFields: (v) => {'Gender': v},
+            ),
           ),
-        ),
-        _editableTile(
-          'assets/images/weight.png',
-          'Weight',
-          profile.weightKg == null ? 'Not set' : '${_number(profile.weightKg)} kg',
-          () => _edit(
-            field: 'Weight',
-            type: UpdateField.number,
-            current: _number(profile.weightKg),
-            unit: 'kg',
-            validator: Validators.weight,
-            allowDecimal: true,
-            toFields: (v) => {'Weight': double.parse(v)},
+          _editableTile(
+            Icons.cake_outlined,
+            'Age',
+            profile.age?.toString() ?? 'Not set',
+            () => _edit(
+              field: 'Age',
+              type: UpdateField.number,
+              current: profile.age?.toString() ?? '',
+              unit: 'years',
+              validator: Validators.age,
+              toFields: (v) => {'Age': int.parse(v)},
+            ),
           ),
-        ),
-        _editableTile(
-          'assets/images/sun.png',
-          'Wake-up Time',
-          profile.wakeUpTime,
-          () => _edit(
-            field: 'Wake-up Time',
-            type: UpdateField.time,
-            current: profile.wakeUpTime,
-            toFields: (v) => {'Wake-up Time': v},
+          _editableTile(
+            Icons.monitor_weight_outlined,
+            'Weight',
+            profile.weightKg == null
+                ? 'Not set'
+                : '${_number(profile.weightKg)} kg',
+            () => _edit(
+              field: 'Weight',
+              type: UpdateField.number,
+              current: _number(profile.weightKg),
+              unit: 'kg',
+              validator: Validators.weight,
+              allowDecimal: true,
+              toFields: (v) => {'Weight': double.parse(v)},
+            ),
           ),
-        ),
-        _editableTile(
-          'assets/images/moon-settings.png',
-          'Bedtime',
-          profile.bedtime,
-          () => _edit(
-            field: 'Bedtime',
-            type: UpdateField.time,
-            current: profile.bedtime,
-            toFields: (v) => {'Bedtime': v},
+        ]),
+        _buildSectionHeader('App'),
+        _group([
+          _buildListTile(
+            Icons.dark_mode_outlined,
+            'Dark theme',
+            onTap: () => context.read<ThemeModel>().toggleTheme(),
+            trailing: Switch(
+              value: themeModel.mode == ThemeMode.dark,
+              onChanged: (_) => context.read<ThemeModel>().toggleTheme(),
+            ),
           ),
+          _buildListTile(Icons.ios_share_rounded, 'Share AquaTrack',
+              onTap: () => showDialog(
+                  context: context, builder: (_) => const ShareDialog())),
+          _buildListTile(Icons.chat_bubble_outline_rounded, 'Send feedback',
+              onTap: () =>
+                  Navigator.pushNamed(context, MyRoutes.feedbackRoute)),
+          _buildListTile(Icons.privacy_tip_outlined, 'Privacy policy',
+              onTap: () =>
+                  Navigator.pushNamed(context, MyRoutes.privacypolicyRoute)),
+        ]),
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+          ),
+          onPressed: _logout,
+          icon: const Icon(Icons.logout_rounded),
+          label: const Text('Log out'),
         ),
-        const Divider(),
-        _buildSectionHeader('Support'),
-        _buildListTile('assets/images/share.png', 'Share',
-            onTap: () => showDialog(
-                context: context, builder: (_) => const ShareDialog())),
-        _buildListTile('assets/images/review.png', 'Feedback',
-            onTap: () => Navigator.pushNamed(context, MyRoutes.feedbackRoute)),
-        _buildListTile('assets/images/insurance.png', 'Privacy Policy',
-            onTap: () =>
-                Navigator.pushNamed(context, MyRoutes.privacypolicyRoute)),
-        const Divider(),
-        _buildListTile('assets/images/logout.png', 'Logout', onTap: _logout),
       ],
     );
   }
 
   Widget _buildSectionHeader(String title) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.fromLTRB(8, 24, 8, 10),
       child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: Colors.grey,
-        ),
+        title.toUpperCase(),
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              letterSpacing: 1.1,
+            ),
+      ),
+    );
+  }
+
+  /// Rows of one section on a single rounded card, split by thin lines.
+  Widget _group(List<Widget> rows) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            rows[i],
+            if (i < rows.length - 1)
+              const Divider(height: 1, indent: 64, endIndent: 16),
+          ],
+        ],
       ),
     );
   }
 
   Widget _editableTile(
-      String imagePath, String title, String value, VoidCallback onEdit) {
-    final color = Theme.of(context).colorScheme.onSurface;
+      IconData icon, String title, String value, VoidCallback onEdit) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     return _buildListTile(
-      imagePath,
+      icon,
       title,
       onTap: onEdit,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(value,
-              style: TextStyle(
-                  fontSize: 16, fontWeight: FontWeight.w500, color: color)),
-          const SizedBox(width: 8),
-          Icon(Icons.edit_outlined, size: 20, color: color),
+              style: text.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant)),
+          const SizedBox(width: 6),
+          Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
         ],
       ),
     );
   }
 
-  Widget _buildListTile(String imagePath, String title,
+  Widget _buildListTile(IconData icon, String title,
       {VoidCallback? onTap, Widget? trailing}) {
-    final color = Theme.of(context).colorScheme.onSurface;
+    final scheme = Theme.of(context).colorScheme;
     return ListTile(
-      leading: Image.asset(imagePath, color: color, width: 30),
-      title: Text(title, style: TextStyle(fontSize: 16, color: color)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: scheme.primaryContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, size: 20, color: scheme.primary),
+      ),
+      title: Text(title),
       trailing: trailing ??
           (onTap == null
               ? null
-              : const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey)),
+              : Icon(Icons.chevron_right_rounded,
+                  color: scheme.onSurfaceVariant)),
       onTap: onTap,
+    );
+  }
+}
+
+/// Name, email and goal at the top of Settings.
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.profile});
+
+  final UserProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final name = profile.name.trim().isEmpty ? 'Your profile' : profile.name;
+    final initial = name.characters.first.toUpperCase();
+    return BubbleBackdrop(
+      borderRadius: BorderRadius.circular(28),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 30,
+              backgroundColor: AppColors.coral,
+              child: Text(initial,
+                  style: text.headlineSmall?.copyWith(color: Colors.white)),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.titleLarge?.copyWith(color: Colors.white)),
+                  if (profile.email.isNotEmpty)
+                    Text(profile.email,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.8))),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -84,7 +84,7 @@ class _HistoryPageState extends State<HistoryPage> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 60, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         children: [
           Text('This week', style: theme.textTheme.headlineMedium),
           const SizedBox(height: 4),
@@ -98,13 +98,15 @@ class _HistoryPageState extends State<HistoryPage> {
             children: [
               _StatTile(
                   label: 'Daily average',
-                  value: '${average.round()} ml',
-                  icon: Icons.water_drop_outlined),
+                  value: '${NumberFormat.decimalPattern().format(average.round())} ml',
+                  icon: Icons.water_drop_outlined,
+                  color: theme.colorScheme.primary),
               const SizedBox(width: 12),
               _StatTile(
                   label: 'Streak',
                   value: '$streak ${streak == 1 ? 'day' : 'days'}',
-                  icon: Icons.local_fire_department_outlined),
+                  icon: Icons.local_fire_department_outlined,
+                  color: theme.colorScheme.secondary),
             ],
           ),
           const SizedBox(height: 12),
@@ -115,13 +117,15 @@ class _HistoryPageState extends State<HistoryPage> {
                   value: best == null
                       ? '-'
                       : DateFormat('EEE').format(best.day),
-                  icon: Icons.emoji_events_outlined),
+                  icon: Icons.emoji_events_outlined,
+                  color: theme.colorScheme.tertiary),
               const SizedBox(width: 12),
               _StatTile(
                   label: 'Drinks logged',
                   value:
                       '${_days.fold<int>(0, (sum, d) => sum + d.drinkCount)}',
-                  icon: Icons.local_drink_outlined),
+                  icon: Icons.local_drink_outlined,
+                  color: theme.colorScheme.primary),
             ],
           ),
         ],
@@ -144,11 +148,24 @@ class _WeekChart extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        color: scheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         children: [
+          Row(
+            children: [
+              _Legend(color: scheme.primary, label: 'Goal met'),
+              const SizedBox(width: 16),
+              _Legend(
+                  color: scheme.primary.withValues(alpha: 0.35),
+                  label: 'Under goal'),
+              const Spacer(),
+              _Legend(color: scheme.tertiary, label: 'Goal', line: true),
+            ],
+          ),
+          const SizedBox(height: 16),
           SizedBox(
             height: chartHeight,
             child: Stack(
@@ -194,7 +211,10 @@ class _WeekChart extends StatelessWidget {
                   child: Text(
                     DateFormat('E').format(day.day).substring(0, 1),
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelMedium,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: DailyProgress.isSameDay(day.day, DateTime.now())
+                            ? scheme.secondary
+                            : scheme.onSurfaceVariant),
                   ),
                 ),
             ],
@@ -209,8 +229,13 @@ class _StatTile extends StatelessWidget {
   final String label;
   final String value;
   final IconData icon;
+  final Color color;
 
-  const _StatTile({required this.label, required this.value, required this.icon});
+  const _StatTile(
+      {required this.label,
+      required this.value,
+      required this.icon,
+      required this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -219,13 +244,22 @@ class _StatTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHigh,
+          color: theme.colorScheme.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: theme.colorScheme.outlineVariant),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: theme.colorScheme.primary),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 20, color: color),
+            ),
             const SizedBox(height: 12),
             Text(value, style: theme.textTheme.titleLarge),
             Text(label,
@@ -234,6 +268,35 @@ class _StatTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend({required this.color, required this.label, this.line = false});
+
+  final Color color;
+  final String label;
+  final bool line;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: line ? 14 : 10,
+          height: line ? 3 : 10,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(label,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      ],
     );
   }
 }

@@ -188,6 +188,37 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           _editableTile(
+            Icons.height_rounded,
+            'Height',
+            profile.heightCm == null
+                ? 'Not set'
+                : '${_number(profile.heightCm)} cm',
+            () => _edit(
+              field: 'Height',
+              type: UpdateField.number,
+              current: _number(profile.heightCm),
+              unit: 'cm',
+              validator: Validators.height,
+              allowDecimal: true,
+              toFields: (v) => {'Height': double.parse(v)},
+            ),
+          ),
+          _editableTile(
+            Icons.directions_run_rounded,
+            'Exercise per day',
+            profile.activityMinutes == null
+                ? 'Not set'
+                : '${profile.activityMinutes} min',
+            () => _edit(
+              field: 'Exercise per day',
+              type: UpdateField.number,
+              current: profile.activityMinutes?.toString() ?? '',
+              unit: 'min',
+              validator: Validators.activityMinutes,
+              toFields: (v) => {'Activity': int.parse(v)},
+            ),
+          ),
+          _editableTile(
             Icons.monitor_weight_outlined,
             'Weight',
             profile.weightKg == null

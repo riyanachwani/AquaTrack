@@ -18,19 +18,29 @@ class PourRequest {
 
 /// Opens a sheet for logging an amount that isn't on the shelf, starting
 /// from [start] when one of the containers was long-pressed.
-Future<PourRequest?> showPourSheet(BuildContext context, {DrinkSize? start}) {
+///
+/// To change a drink already logged, pass its amount as [startMl] and its
+/// time as [startAt].
+Future<PourRequest?> showPourSheet(BuildContext context,
+    {DrinkSize? start, int? startMl, DateTime? startAt}) {
   return showModalBottomSheet<PourRequest>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => _PourSheet(startMl: start?.ml ?? 300),
+    builder: (_) => _PourSheet(
+      startMl: startMl ?? start?.ml ?? 300,
+      startAt: startAt,
+      editing: startMl != null,
+    ),
   );
 }
 
 class _PourSheet extends StatefulWidget {
-  const _PourSheet({required this.startMl});
+  const _PourSheet({required this.startMl, this.startAt, this.editing = false});
 
   final int startMl;
+  final DateTime? startAt;
+  final bool editing;
 
   @override
   State<_PourSheet> createState() => _PourSheetState();
@@ -46,7 +56,8 @@ class _PourSheetState extends State<_PourSheet> {
   int _minutesAgo = 0;
 
   /// A time picked from the clock, which wins over [_minutesAgo].
-  TimeOfDay? _picked;
+  late TimeOfDay? _picked =
+      widget.startAt == null ? null : TimeOfDay.fromDateTime(widget.startAt!);
 
   static const _agoOptions = [0, 30, 60, 120];
 
@@ -99,7 +110,7 @@ class _PourSheetState extends State<_PourSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('POUR A CUSTOM AMOUNT',
+            Text(widget.editing ? 'CHANGE THIS DRINK' : 'POUR A CUSTOM AMOUNT',
                 style:
                     text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
             const SizedBox(height: 16),
@@ -185,7 +196,7 @@ class _PourSheetState extends State<_PourSheet> {
             ),
             const SizedBox(height: 20),
             PrimaryButton(
-              label: 'Pour $ml ml',
+              label: widget.editing ? 'Save $ml ml' : 'Pour $ml ml',
               onPressed: () => Navigator.pop(
                   context, PourRequest(ml: ml, size: size, at: _at)),
             ),

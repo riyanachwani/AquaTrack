@@ -153,6 +153,41 @@ class _HomePageState extends State<HomePage> {
     await _addDrink(request.size.image, request.ml, at: request.at);
   }
 
+  /// Changes the amount or time of a drink: the old record is replaced
+  /// by a new one, and put back if the save fails.
+  Future<void> _editDrink(Item item) async {
+    final request = await showPourSheet(context,
+        startMl: item.ml.round(), startAt: item.loggedAt);
+    if (request == null || !mounted) return;
+    final repo = context.read<HydrationRepository>();
+    final when = request.at ?? DateTime.now();
+    final updated = Item(
+      time: DateFormat('h:mm a').format(when),
+      image: request.size.image,
+      ml: request.ml.toDouble(),
+      loggedAt: when,
+    );
+    final before = waterRecords;
+    setState(() => waterRecords =
+        _byTime([updated, ...waterRecords.where((r) => r.id != item.id)]));
+    try {
+      final saved = await repo.addDrink(updated,
+          newTotal: currentIntake, target: recommendedIntake);
+      await repo.deleteDrink(item,
+          newTotal: currentIntake, target: recommendedIntake);
+      if (!mounted) return;
+      setState(() => waterRecords = [
+            for (final r in waterRecords) identical(r, updated) ? saved : r
+          ]);
+      _showMessage('Drink updated');
+    } catch (e) {
+      log("Error updating drink: $e");
+      if (!mounted) return;
+      setState(() => waterRecords = before);
+      _showMessage("Couldn't change that drink. Please try again.");
+    }
+  }
+
   String get _greeting {
     final hour = DateTime.now().hour;
     final part = hour < 12
@@ -248,7 +283,10 @@ class _HomePageState extends State<HomePage> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
-              child: ItemListView(items: waterRecords, onDelete: _deleteDrink),
+              child: ItemListView(
+                  items: waterRecords,
+                  onDelete: _deleteDrink,
+                  onEdit: _editDrink),
             ),
           ],
         ),

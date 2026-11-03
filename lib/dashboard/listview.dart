@@ -15,7 +15,11 @@ class ItemListView extends StatelessWidget {
   /// being saved can't be removed yet.
   final ValueChanged<Item>? onDelete;
 
-  const ItemListView({super.key, required this.items, this.onDelete});
+  /// Called when a drink is tapped, to change its amount or time.
+  final ValueChanged<Item>? onEdit;
+
+  const ItemListView(
+      {super.key, required this.items, this.onDelete, this.onEdit});
 
   @override
   Widget build(BuildContext context) {
@@ -71,8 +75,11 @@ class ItemListView extends StatelessWidget {
 
   Widget _row(BuildContext context, Item item, double total,
       {required bool first, required bool last}) {
-    final tile = _TimelineEntry(
+    Widget tile = _TimelineEntry(
         item: item, runningTotal: total, first: first, last: last);
+    if (onEdit != null && item.id != null) {
+      tile = InkWell(onTap: () => onEdit!(item), child: tile);
+    }
     if (onDelete == null || item.id == null) return tile;
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;

@@ -189,4 +189,30 @@ void main() {
     await pour(tester, 'Sip');
     expect(find.textContaining('well done'), findsNothing);
   });
+
+  testWidgets('tapping a drink in the log changes its amount', (tester) async {
+    final repo = FakeHydrationRepository(today: [
+      Item(
+          id: 'a',
+          time: '9:00 AM',
+          image: 'assets/images/bottle.png',
+          ml: 500,
+          loggedAt: DateTime.now()),
+    ]);
+    await pumpHome(tester, repo);
+    await showLog(tester);
+
+    await tester.tap(find.text('Bottle'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('CHANGE THIS DRINK'), findsOneWidget);
+    await tester.tap(find.byTooltip('Less'));
+    await tester.pump();
+    await tester.tap(find.text('Save 490 ml'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(repo.today.single.ml, 490);
+    expect(repo.today.single.id, isNot('a'));
+  });
 }

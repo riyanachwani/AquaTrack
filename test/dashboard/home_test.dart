@@ -67,7 +67,7 @@ void main() {
     expect(find.textContaining('Riya'), findsWidgets);
     expect(find.text('1,000'), findsWidgets);
     expect(find.textContaining('50%'), findsWidgets);
-    expect(find.text('1,000 ml to go'), findsWidgets);
+    expect(find.textContaining('1,000 ml to go'), findsWidgets);
     await showLog(tester);
     expect(find.text('Bottle'), findsOneWidget);
   });
@@ -87,7 +87,7 @@ void main() {
 
     expect(repo.today, hasLength(1));
     expect(repo.today.single.ml, 250);
-    expect(find.text('1,750 ml to go'), findsWidgets);
+    expect(find.textContaining('1,750 ml to go'), findsWidgets);
     await showLog(tester);
     expect(find.text('Glass'), findsOneWidget);
   });
@@ -141,7 +141,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(repo.today.single.ml, 330);
-    expect(find.text('1,670 ml to go'), findsWidgets);
+    expect(find.textContaining('1,670 ml to go'), findsWidgets);
   });
 
   testWidgets('a drink can be logged for earlier in the day', (tester) async {

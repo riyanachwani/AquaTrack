@@ -68,4 +68,15 @@ class ReminderPlanner {
     }
     return null;
   }
+
+  /// How much the plan expects to have been drunk by [now]: the planned
+  /// drinks whose time has come.
+  static int expectedBy(List<PlannedSip> plan, DateTime now) {
+    final current = now.hour * 60 + now.minute;
+    var total = 0;
+    for (final sip in plan) {
+      if (sip.minuteOfDay <= current) total += sip.ml;
+    }
+    return total;
+  }
 }

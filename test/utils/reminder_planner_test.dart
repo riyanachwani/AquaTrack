@@ -59,5 +59,18 @@ void main() {
       expect(
           ReminderPlanner.next(plan, DateTime(2026, 12, 13, 21, 30)), isNull);
     });
+
+    test('expectedBy adds up the drinks whose time has come', () {
+      final plan = ReminderPlanner.plan(
+          wakeUpTime: '07:00',
+          bedtime: '22:00',
+          intervalMinutes: 120,
+          targetMl: 2000);
+      final perSip = plan.first.ml;
+      expect(ReminderPlanner.expectedBy(plan, DateTime(2026, 12, 13, 6, 0)), 0);
+      // 7:00, 9:00 and 11:00 have passed.
+      expect(ReminderPlanner.expectedBy(plan, DateTime(2026, 12, 13, 11, 0)),
+          perSip * 3);
+    });
   });
 }

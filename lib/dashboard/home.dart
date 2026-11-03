@@ -198,15 +198,17 @@ class _HomePageState extends State<HomePage> {
     return _name.isEmpty ? part : '$part, $_name';
   }
 
-  PlannedSip? get _nextSip => ReminderPlanner.next(
-        ReminderPlanner.plan(
-          wakeUpTime: _wakeUpTime,
-          bedtime: _bedtime,
-          intervalMinutes: _intervalMinutes,
-          targetMl: recommendedIntake,
-        ),
-        DateTime.now(),
+  List<PlannedSip> get _plan => ReminderPlanner.plan(
+        wakeUpTime: _wakeUpTime,
+        bedtime: _bedtime,
+        intervalMinutes: _intervalMinutes,
+        targetMl: recommendedIntake,
       );
+
+  PlannedSip? get _nextSip => ReminderPlanner.next(_plan, DateTime.now());
+
+  /// What the drink schedule expects by now.
+  int get _planMl => ReminderPlanner.expectedBy(_plan, DateTime.now());
 
   /// Removes a drink logged by mistake, with an undo that logs it again.
   Future<void> _deleteDrink(Item item) async {
@@ -260,6 +262,7 @@ class _HomePageState extends State<HomePage> {
                 percent: currentIntakePercentage,
                 greeting: _greeting,
                 nextSip: _nextSip,
+                planMl: _planMl,
               ),
             ),
             _Shelf(
@@ -303,6 +306,7 @@ class _Glass extends StatelessWidget {
     required this.percent,
     required this.greeting,
     required this.nextSip,
+    required this.planMl,
   });
 
   final double totalMl;
@@ -310,6 +314,7 @@ class _Glass extends StatelessWidget {
   final int percent;
   final String greeting;
   final PlannedSip? nextSip;
+  final int planMl;
 
   @override
   Widget build(BuildContext context) {
@@ -326,12 +331,20 @@ class _Glass extends StatelessWidget {
         percent: percent,
         greeting: greeting,
         nextSip: nextSip,
+        planMl: planMl,
       ),
     );
   }
 }
 
 class _GlassContent extends StatelessWidget {
+  String _pace(NumberFormat ml) {
+    final behind = planMl - totalMl.round();
+    // A sip's worth either way still counts as keeping up.
+    if (behind < 50) return 'on schedule';
+    return '${ml.format(behind)} ml behind schedule';
+  }
+
   const _GlassContent({
     required this.wet,
     required this.totalMl,
@@ -340,6 +353,7 @@ class _GlassContent extends StatelessWidget {
     required this.percent,
     required this.greeting,
     required this.nextSip,
+    required this.planMl,
   });
 
   final bool wet;
@@ -349,6 +363,9 @@ class _GlassContent extends StatelessWidget {
   final int percent;
   final String greeting;
   final PlannedSip? nextSip;
+
+  /// What the drink schedule expects by now.
+  final int planMl;
 
   @override
   Widget build(BuildContext context) {
@@ -380,6 +397,15 @@ class _GlassContent extends StatelessWidget {
               label: (v) => ml.format(v.round()),
             ),
           ),
+          // Where the schedule says the water should be by now.
+          if (!goalMet && planMl > 0)
+            Positioned(
+              left: 0,
+              top: box.maxHeight * (1 - planMl / topMl) - 1.5,
+              width: 16,
+              height: 3,
+              child: const ColoredBox(color: AppColors.sun),
+            ),
           // The goal, as a dashed line across the glass.
           Positioned(
             left: 0,
@@ -420,7 +446,7 @@ class _GlassContent extends StatelessWidget {
                 Text(
                   goalMet
                       ? "Goal reached. Anything more is a bonus."
-                      : '${ml.format(remaining)} ml to go',
+                      : '${ml.format(remaining)} ml to go, ${_pace(ml)}',
                   style: text.bodyLarge?.copyWith(color: soft),
                 ),
                 if (!goalMet && nextSip != null) ...[

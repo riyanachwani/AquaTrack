@@ -266,15 +266,21 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         _section('03', 'App'),
-        _row(
-          'Dark theme',
-          null,
-          () => context.read<ThemeModel>().toggleTheme(),
-          trailing: Switch(
-            value: themeModel.mode == ThemeMode.dark,
-            onChanged: (_) => context.read<ThemeModel>().toggleTheme(),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Appearance', style: text.bodyLarge),
+              const SizedBox(height: 10),
+              _AppearanceToggle(
+                mode: themeModel.mode,
+                onChanged: (m) => context.read<ThemeModel>().setMode(m),
+              ),
+            ],
           ),
         ),
+        Divider(height: 1, color: scheme.outlineVariant),
         _row('Export history (CSV)', null, _exportHistory),
         _row(
             'Share AquaTrack',
@@ -413,6 +419,62 @@ class _GoalReading extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Light, dark or follow the phone, as one row of three.
+class _AppearanceToggle extends StatelessWidget {
+  const _AppearanceToggle({required this.mode, required this.onChanged});
+
+  final ThemeMode mode;
+  final ValueChanged<ThemeMode> onChanged;
+
+  static const _options = [
+    (ThemeMode.light, 'Light'),
+    (ThemeMode.dark, 'Dark'),
+    (ThemeMode.system, 'Match phone'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: scheme.onSurface, width: 1.5),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          for (final (value, label) in _options)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: mode == value,
+                child: Material(
+                  color: mode == value ? scheme.onSurface : Colors.transparent,
+                  child: InkWell(
+                    onTap: () => onChanged(value),
+                    child: SizedBox(
+                      height: 46,
+                      child: Center(
+                        child: Text(label,
+                            style: text.titleMedium?.copyWith(
+                                fontFamily: 'Barlow Condensed',
+                                fontWeight: FontWeight.w600,
+                                color: mode == value
+                                    ? scheme.surface
+                                    : scheme.onSurface)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

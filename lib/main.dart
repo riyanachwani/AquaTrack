@@ -31,19 +31,32 @@ class ThemeModel extends ChangeNotifier {
     _loadTheme();
   }
 
+  static const _key = 'themeMode';
+
   Future<void> _loadTheme() async {
     final prefs = await SharedPreferences.getInstance();
-    final isDarkMode = prefs.getBool('isDarkMode') ?? false;
-    _mode = isDarkMode ? ThemeMode.dark : ThemeMode.light;
+    final saved = prefs.getString(_key);
+    if (saved != null) {
+      _mode = ThemeMode.values
+          .firstWhere((m) => m.name == saved, orElse: () => ThemeMode.light);
+    } else {
+      // Older versions only stored whether dark mode was on.
+      final isDarkMode = prefs.getBool('isDarkMode') ?? false;
+      _mode = isDarkMode ? ThemeMode.dark : ThemeMode.light;
+    }
     notifyListeners();
   }
 
-  void toggleTheme() async {
-    _mode = _mode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('isDarkMode', _mode == ThemeMode.dark);
+  /// Light, dark, or [ThemeMode.system] to follow the phone.
+  Future<void> setMode(ThemeMode mode) async {
+    _mode = mode;
     notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key, mode.name);
   }
+
+  void toggleTheme() =>
+      setMode(_mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
 }
 
 class MyApp extends StatelessWidget {

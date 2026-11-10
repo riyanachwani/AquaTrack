@@ -372,8 +372,15 @@ class _GlassContent extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final strong = wet ? Colors.white : scheme.onSurface;
-    final soft =
-        wet ? Colors.white.withValues(alpha: 0.82) : scheme.onSurfaceVariant;
+    final soft = wet ? Colors.white : scheme.onSurfaceVariant;
+    // White on the bright top of the water needs a soft dark edge to read.
+    final edge = wet
+        ? [
+            Shadow(
+                color: AppColors.lagoonDeep.withValues(alpha: 0.7),
+                blurRadius: 6),
+          ]
+        : null;
     final ml = NumberFormat.decimalPattern();
     final remaining = DailyProgress.remaining(totalMl, goalMl);
     final goalMet = remaining == 0 && totalMl > 0;
@@ -418,7 +425,8 @@ class _GlassContent extends StatelessWidget {
             left: 24,
             top: goalY - 26,
             child: Text('GOAL  ${ml.format(goalMl.round())} ML',
-                style: text.labelMedium?.copyWith(color: strong)),
+                style:
+                    text.labelMedium?.copyWith(color: strong, shadows: edge)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 12, 96, 0),
@@ -429,32 +437,37 @@ class _GlassContent extends StatelessWidget {
                     DateFormat('EEEE d MMMM')
                         .format(DateTime.now())
                         .toUpperCase(),
-                    style: text.labelMedium?.copyWith(color: soft)),
+                    style:
+                        text.labelMedium?.copyWith(color: soft, shadows: edge)),
                 const SizedBox(height: 2),
-                Text(greeting, style: text.titleLarge?.copyWith(color: strong)),
+                Text(greeting,
+                    style: text.titleLarge
+                        ?.copyWith(color: strong, shadows: edge)),
                 SizedBox(height: box.maxHeight * 0.12),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(ml.format(totalMl.round()),
-                      style: text.displayLarge
-                          ?.copyWith(color: strong, fontSize: 128)),
+                      style: text.displayLarge?.copyWith(
+                          color: strong, fontSize: 128, shadows: edge)),
                 ),
                 Text('ML OF ${ml.format(goalMl.round())}  ·  $percent%',
-                    style: text.labelLarge?.copyWith(color: strong)),
+                    style: text.labelLarge
+                        ?.copyWith(color: strong, shadows: edge)),
                 const SizedBox(height: 10),
                 Text(
                   goalMet
                       ? "Goal reached. Anything more is a bonus."
                       : '${ml.format(remaining)} ml to go, ${_pace(ml)}',
-                  style: text.bodyLarge?.copyWith(color: soft),
+                  style: text.bodyLarge?.copyWith(color: soft, shadows: edge),
                 ),
                 if (!goalMet && nextSip != null) ...[
                   const SizedBox(height: 4),
                   Text(
                       'Next sip around ${nextSip!.label}, '
                       'about ${nextSip!.ml} ml',
-                      style: text.bodyMedium?.copyWith(color: soft)),
+                      style: text.bodyMedium
+                          ?.copyWith(color: soft, shadows: edge)),
                 ],
               ],
             ),

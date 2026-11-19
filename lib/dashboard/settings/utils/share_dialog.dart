@@ -1,68 +1,64 @@
 import 'dart:developer';
-import 'package:flutter/cupertino.dart';
+
+import 'package:aquatrack/widgets/brand.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 class ShareDialog extends StatelessWidget {
   const ShareDialog({super.key});
 
+  static const message =
+      'I track my water with AquaTrack. It works out a daily goal for you '
+      'and reminds you when to drink. Give it a try!';
+
+  Future<void> _share(BuildContext context) async {
+    // Grab what we need before the await, so nothing touches a context
+    // that may be gone by the time the share sheet closes.
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await Share.share(message);
+      navigator.pop();
+    } catch (e) {
+      log('Error sharing: $e');
+      navigator.pop();
+      messenger.showSnackBar(
+        const SnackBar(content: Text("Couldn't open sharing. Please try again.")),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     return Dialog(
-      backgroundColor: Colors.transparent,
       child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.black
-                : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                "Share AquaTrack with your friends!",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black,
-                ),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton.icon(
-                onPressed: () async {
-                  try {
-                    await Share.share(
-                        'Check out AquaTrack app for better hydration management!');
-                    Navigator.pop(context); // Close dialog after share
-                  } catch (e) {
-                    log("Error sharing: $e");
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text("Error sharing, please try again!"),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                    Navigator.pop(context); // Close dialog on error
-                  }
-                },
-                icon: const Icon(Icons.share),
-                label: const Text("Share Now"),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue,
-                  foregroundColor: Colors.white,
-                  iconColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                ),
-              ),
-            ],
-          ),
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const AppLogo(size: 64, showName: false),
+            const SizedBox(height: 16),
+            Text('Share AquaTrack',
+                style: text.titleLarge, textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            Text('Know someone who forgets to drink water? Send them the app.',
+                textAlign: TextAlign.center,
+                style:
+                    text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+            const SizedBox(height: 24),
+            PrimaryButton(
+              label: 'Share',
+              icon: Icons.ios_share_rounded,
+              onPressed: () => _share(context),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Not now'),
+            ),
+          ],
         ),
       ),
     );

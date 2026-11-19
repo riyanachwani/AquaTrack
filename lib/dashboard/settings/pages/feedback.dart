@@ -1,3 +1,4 @@
+import 'package:aquatrack/widgets/brand.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -51,40 +52,57 @@ class _FeedbackPageState extends State<FeedbackPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context).brightness;
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text("Feedback")),
-  backgroundColor: theme == Brightness.light ? Colors.white : Colors.black,
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      appBar: AppBar(title: const Text('Send feedback')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
           children: [
-            const Text(
-              "We'd love to hear your thoughts!",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _feedbackController,
-              maxLines: 5,
-              maxLength: 1000,
-              decoration: InputDecoration(
-                hintText: "Type your feedback here...",
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: scheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.favorite_rounded, color: scheme.secondary),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      "We'd love to hear what works, what doesn't and what you'd like next.",
+                      style: text.bodyMedium
+                          ?.copyWith(color: scheme.onSecondaryContainer),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _submitFeedback,
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                minimumSize: const Size(double.infinity, 50),
+            TextField(
+              controller: _feedbackController,
+              minLines: 6,
+              maxLines: 10,
+              maxLength: 1000,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                hintText: 'Type your feedback here...',
+                alignLabelWithHint: true,
               ),
-              child: const Text("Submit"),
             ),
+            const SizedBox(height: 12),
+            PrimaryButton(
+              label: 'Send',
+              icon: Icons.send_rounded,
+              onPressed: _submitFeedback,
+            ),
+            const SizedBox(height: 8),
+            Text('This opens your email app with the message filled in.',
+                textAlign: TextAlign.center,
+                style:
+                    text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
           ],
         ),
       ),

@@ -4,6 +4,7 @@ import 'package:aquatrack/models/user_profile.dart';
 import 'package:aquatrack/services/hydration_repository.dart';
 import 'package:aquatrack/utils/reminder_planner.dart';
 import 'package:aquatrack/utils/reminder_settings.dart';
+import 'package:aquatrack/widgets/brand.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -75,54 +76,120 @@ class _NotificationPageState extends State<NotificationPage> {
       targetMl: profile.targetIntake,
     );
     final next = ReminderPlanner.next(plan, DateTime.now());
+    final text = theme.textTheme;
+    final scheme = theme.colorScheme;
+    final nowMinute = DateTime.now().hour * 60 + DateTime.now().minute;
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        Text(
-          'From ${profile.wakeUpTime} to ${profile.bedtime}, '
-          '${profile.targetIntake.round()} ml a day',
-          style: theme.textTheme.titleMedium,
+        BubbleBackdrop(
+          borderRadius: BorderRadius.circular(28),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  next == null ? 'Done for today' : 'Next drink ${next.label}',
+                  style: text.headlineSmall?.copyWith(color: Colors.white),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${plan.length} drinks between ${profile.wakeUpTime} and '
+                  '${profile.bedtime}, ${profile.targetIntake.round()} ml in all',
+                  style: text.bodyMedium
+                      ?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                ),
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          'Change your wake-up time, bedtime or goal in Settings. '
-          'Your next drink also shows on the Today screen.',
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 20),
-        Text('Drink every', style: theme.textTheme.labelLarge),
-        const SizedBox(height: 8),
+        const SizedBox(height: 24),
+        Text('Drink every', style: text.titleMedium),
+        const SizedBox(height: 10),
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             for (final minutes in ReminderPlanner.intervals)
               ChoiceChip(
                 label: Text(_intervalLabel(minutes)),
                 selected: _interval == minutes,
+                labelStyle: text.labelLarge?.copyWith(
+                    color: _interval == minutes
+                        ? scheme.onPrimary
+                        : scheme.onSurface),
                 onSelected: (_) => _setInterval(minutes),
               ),
           ],
         ),
-        const SizedBox(height: 20),
-        for (final sip in plan)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(
-              identical(sip, next)
-                  ? Icons.notifications_active
-                  : Icons.schedule,
-              color: identical(sip, next)
-                  ? theme.colorScheme.secondary
-                  : theme.colorScheme.primary,
-            ),
-            title: Text(sip.label,
-                style: identical(sip, next)
-                    ? const TextStyle(fontWeight: FontWeight.w700)
-                    : null),
-            trailing: Text('${sip.ml} ml', style: theme.textTheme.titleSmall),
+        const SizedBox(height: 24),
+        Text('Today\'s plan', style: text.titleMedium),
+        const SizedBox(height: 10),
+        Container(
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: scheme.outlineVariant),
           ),
+          child: Column(
+            children: [
+              for (var i = 0; i < plan.length; i++) ...[
+                _sipRow(theme, plan[i],
+                    isNext: identical(plan[i], next),
+                    isPast: next != null
+                        ? plan[i].minuteOfDay < next.minuteOfDay
+                        : plan[i].minuteOfDay <= nowMinute),
+                if (i < plan.length - 1)
+                  const Divider(height: 1, indent: 60, endIndent: 16),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Change your wake-up time, bedtime or goal in Settings. '
+          'Your next drink also shows on the Today screen.',
+          style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+        ),
       ],
+    );
+  }
+
+  Widget _sipRow(ThemeData theme, PlannedSip sip,
+      {required bool isNext, required bool isPast}) {
+    final text = theme.textTheme;
+    final scheme = theme.colorScheme;
+    final color = isNext
+        ? scheme.secondary
+        : isPast
+            ? scheme.onSurfaceVariant
+            : scheme.primary;
+    return ListTile(
+      leading: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          isNext
+              ? Icons.notifications_active_rounded
+              : isPast
+                  ? Icons.check_rounded
+                  : Icons.water_drop_outlined,
+          size: 18,
+          color: color,
+        ),
+      ),
+      title: Text(sip.label,
+          style: text.bodyLarge?.copyWith(
+              fontWeight: isNext ? FontWeight.w700 : null,
+              color: isPast ? scheme.onSurfaceVariant : null)),
+      trailing: Text('${sip.ml} ml',
+          style: text.titleSmall
+              ?.copyWith(color: isPast ? scheme.onSurfaceVariant : null)),
     );
   }
 }

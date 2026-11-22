@@ -41,8 +41,7 @@ class AppLogo extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Icon(Icons.water_drop_rounded,
-              color: Colors.white, size: size * 0.6),
+          Icon(Icons.water_drop_rounded, color: Colors.white, size: size * 0.6),
           Positioned(
             right: size * 0.16,
             top: size * 0.16,
@@ -195,7 +194,10 @@ class GoogleButton extends StatelessWidget {
         children: [
           Image.asset('assets/images/google.png', width: 22, height: 22),
           const SizedBox(width: 12),
-          Text(label ?? 'Continue with Google'),
+          Flexible(
+            child: Text(label ?? 'Continue with Google',
+                overflow: TextOverflow.ellipsis),
+          ),
         ],
       ),
     );

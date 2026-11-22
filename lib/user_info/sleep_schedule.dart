@@ -66,10 +66,12 @@ class _SleepSchedulePageState extends State<SleepSchedulePage> {
                 Icon(Icons.schedule_rounded,
                     size: 18, color: scheme.onSurfaceVariant),
                 const SizedBox(width: 8),
-                Text(
-                  'You\'re awake for about ${awake.toStringAsFixed(awake % 1 == 0 ? 0 : 1)} hours',
-                  style: text.bodyMedium
-                      ?.copyWith(color: scheme.onSurfaceVariant),
+                Flexible(
+                  child: Text(
+                    'You\'re awake for about ${awake.toStringAsFixed(awake % 1 == 0 ? 0 : 1)} hours',
+                    style: text.bodyMedium
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
                 ),
               ],
             ),
@@ -109,10 +111,8 @@ class _TimeCard extends StatelessWidget {
         looping: true,
         selectionOverlay: Container(
           decoration: BoxDecoration(
-            color: Theme.of(context)
-                .colorScheme
-                .primary
-                .withValues(alpha: 0.10),
+            color:
+                Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(12),
           ),
         ),

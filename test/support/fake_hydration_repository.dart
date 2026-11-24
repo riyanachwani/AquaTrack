@@ -103,6 +103,5 @@ class FakeHydrationRepository implements HydrationRepository {
   }
 
   @override
-  Future<List<Item>> loadRecent({int days = 7}) async =>
-      [...today, ...recent];
+  Future<List<Item>> loadRecent({int days = 7}) async => [...today, ...recent];
 }

@@ -34,8 +34,18 @@ void main() {
   testWidgets('shows the greeting and progress from today\'s drinks',
       (tester) async {
     final repo = FakeHydrationRepository(today: [
-      Item(id: 'a', time: '9:00 AM', image: 'assets/images/bottle.png', ml: 500, loggedAt: DateTime.now()),
-      Item(id: 'b', time: '8:00 AM', image: 'assets/images/glass1.png', ml: 500, loggedAt: DateTime.now()),
+      Item(
+          id: 'a',
+          time: '9:00 AM',
+          image: 'assets/images/bottle.png',
+          ml: 500,
+          loggedAt: DateTime.now()),
+      Item(
+          id: 'b',
+          time: '8:00 AM',
+          image: 'assets/images/glass1.png',
+          ml: 500,
+          loggedAt: DateTime.now()),
     ]);
     await pumpHome(tester, repo);
 
@@ -87,7 +97,12 @@ void main() {
 
   testWidgets('swiping a drink away deletes it', (tester) async {
     final repo = FakeHydrationRepository(today: [
-      Item(id: 'a', time: '9:00 AM', image: 'assets/images/bottle.png', ml: 500, loggedAt: DateTime.now()),
+      Item(
+          id: 'a',
+          time: '9:00 AM',
+          image: 'assets/images/bottle.png',
+          ml: 500,
+          loggedAt: DateTime.now()),
     ]);
     await pumpHome(tester, repo);
 

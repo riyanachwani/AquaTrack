@@ -38,10 +38,12 @@ void main() {
           DailyTotal(day: DateTime(2026, 12, d), totalMl: ml, drinkCount: 1);
       expect(
           DailyProgress.streak(
-              [day(10, 2000), day(11, 2100), day(12, 2000), day(13, 500)], 2000),
+              [day(10, 2000), day(11, 2100), day(12, 2000), day(13, 500)],
+              2000),
           3);
       expect(
-          DailyProgress.streak([day(11, 500), day(12, 2000), day(13, 2000)], 2000),
+          DailyProgress.streak(
+              [day(11, 500), day(12, 2000), day(13, 2000)], 2000),
           2);
       expect(DailyProgress.streak([day(13, 100)], 2000), 0);
     });

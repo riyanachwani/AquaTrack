@@ -36,7 +36,10 @@ void main() {
 
     test('adds activity bonuses', () {
       double goal(int minutes) => HydrationCalculator.recommendedIntake(
-          weightKg: 50, heightCm: 150, gender: 'Female', activityMinutes: minutes);
+          weightKg: 50,
+          heightCm: 150,
+          gender: 'Female',
+          activityMinutes: minutes);
       expect(goal(29), 1500);
       expect(goal(30), 1800);
       expect(goal(60), 1800);

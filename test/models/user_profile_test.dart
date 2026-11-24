@@ -47,7 +47,8 @@ void main() {
 
   group('Item', () {
     test('round-trips through a map', () {
-      const item = Item(time: '8:05 AM', image: 'assets/images/cup.png', ml: 250);
+      const item =
+          Item(time: '8:05 AM', image: 'assets/images/cup.png', ml: 250);
       final copy = Item.fromMap(item.toMap(), id: 'abc');
       expect(copy.id, 'abc');
       expect(copy.time, '8:05 AM');

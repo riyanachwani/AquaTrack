@@ -2,12 +2,6 @@
 
 A Flutter hydration tracker that works out a personal daily water goal from your profile, lets you log every drink in a tap, and keeps your history in Firebase.
 
-<p align="center">
-  <img src="docs/screenshots/home.png" width="230" alt="Today: the measuring glass">
-  <img src="docs/screenshots/history.png" width="230" alt="Week: seven tubes">
-  <img src="docs/screenshots/home-dark.png" width="230" alt="Today in dark mode">
-</p>
-
 ## Overview
 
 After signing up, you answer three short questions: a few details about yourself, your sleep schedule and your daily goal. AquaTrack turns your weight, height, gender and daily exercise into a suggested intake, which you can accept or fine-tune. The whole Today screen is a measuring glass: water rises up a scale as you drink, with your goal drawn as a dashed line across it. Every drink is saved with its time and size.
@@ -46,24 +40,6 @@ The app is built around one idea: **water filling a measuring glass**. Today is 
 - **Fonts**: Barlow Condensed for numbers and headings, so readings look like the marks on a measuring scale, and Barlow for body text. Both are bundled in `assets/fonts`, so the app works offline.
 - **Shared pieces**: the palette lives in `lib/widgets/app_colors.dart`, the Material 3 light and dark themes in `lib/widgets/themes.dart`, the water, scale and container drawings in `lib/widgets/water.dart`, and the logo, buttons and sign-in layout in `lib/widgets/brand.dart`.
 
-<p align="center">
-  <img src="docs/screenshots/landing.png" width="180" alt="Landing screen">
-  <img src="docs/screenshots/login.png" width="180" alt="Log in screen">
-  <img src="docs/screenshots/profile-setup.png" width="180" alt="Profile setup">
-  <img src="docs/screenshots/daily-goal.png" width="180" alt="Daily goal step">
-</p>
-<p align="center">
-  <img src="docs/screenshots/sleep-schedule.png" width="180" alt="Waking hours step">
-  <img src="docs/screenshots/today-log.png" width="180" alt="Today's log">
-  <img src="docs/screenshots/pour-sheet.png" width="180" alt="Pour a custom amount">
-  <img src="docs/screenshots/day-details.png" width="180" alt="One day's drinks">
-</p>
-<p align="center">
-  <img src="docs/screenshots/four-weeks.png" width="180" alt="Last four weeks">
-  <img src="docs/screenshots/settings.png" width="180" alt="You tab">
-  <img src="docs/screenshots/drink-schedule.png" width="180" alt="Drink schedule screen">
-</p>
-
 ## Tech stack
 
 | Area | Details |
@@ -94,7 +70,6 @@ lib/
 ├── utils/                       # Goal calculator, validators, schedule planner, CSV export, routes
 └── widgets/                     # Colors, themes, water drawings and shared brand widgets
 test/                            # Unit and widget tests
-docs/screenshots/                # Screenshots used in this README
 ```
 
 ### Data in Firestore

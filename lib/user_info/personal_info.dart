@@ -58,8 +58,8 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('Gender',
-                style: text.labelLarge
-                    ?.copyWith(color: scheme.onSurfaceVariant)),
+                style:
+                    text.labelLarge?.copyWith(color: scheme.onSurfaceVariant)),
             const SizedBox(height: 10),
             Row(
               children: [

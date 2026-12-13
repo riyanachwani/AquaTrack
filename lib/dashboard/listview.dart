@@ -32,8 +32,8 @@ class ItemListView extends StatelessWidget {
             Text('No drinks yet today', style: text.titleMedium),
             const SizedBox(height: 4),
             Text('Tap Add drink to log your first glass.',
-                style: text.bodyMedium
-                    ?.copyWith(color: scheme.onSurfaceVariant)),
+                style:
+                    text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
           ],
         ),
       );

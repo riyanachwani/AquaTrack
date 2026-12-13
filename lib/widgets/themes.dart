@@ -122,9 +122,10 @@ class MyTheme {
         labelStyle: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
         prefixIconColor: scheme.onSurfaceVariant,
         suffixIconColor: scheme.onSurfaceVariant,
-        border: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
-        enabledBorder:
-            OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
+        border: OutlineInputBorder(
+            borderRadius: radius, borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(
+            borderRadius: radius, borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(
             borderRadius: radius,
             borderSide: BorderSide(color: scheme.primary, width: 2)),
@@ -185,7 +186,9 @@ class MyTheme {
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) =>
-            states.contains(WidgetState.selected) ? Colors.white : scheme.outline),
+            states.contains(WidgetState.selected)
+                ? Colors.white
+                : scheme.outline),
         trackColor: WidgetStateProperty.resolveWith((states) =>
             states.contains(WidgetState.selected)
                 ? scheme.primary
@@ -226,15 +229,15 @@ class MyTheme {
         contentTextStyle: text.bodyMedium?.copyWith(color: scheme.surface),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1),
+      dividerTheme:
+          DividerThemeData(color: scheme.outlineVariant, thickness: 1),
       listTileTheme: ListTileThemeData(
         iconColor: scheme.primary,
         titleTextStyle: text.bodyLarge,
         subtitleTextStyle:
             text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
       ),
-      progressIndicatorTheme:
-          ProgressIndicatorThemeData(color: scheme.primary),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
     );
   }
 }

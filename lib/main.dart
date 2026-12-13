@@ -76,7 +76,8 @@ class MyApp extends StatelessWidget {
                   const ForgotPasswordPage(),
               MyRoutes.notificationRoute: (context) => const NotificationPage(),
               MyRoutes.feedbackRoute: (context) => const FeedbackPage(),
-              MyRoutes.privacypolicyRoute: (context) => const PrivacyPolicyPage(),
+              MyRoutes.privacypolicyRoute: (context) =>
+                  const PrivacyPolicyPage(),
             },
           );
         }));

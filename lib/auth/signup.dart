@@ -129,7 +129,8 @@ class _SignupPageState extends State<SignupPage> {
                 helperText: 'At least 8 characters, with a letter and a number',
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
-                  tooltip: _isPasswordVisible ? 'Hide password' : 'Show password',
+                  tooltip:
+                      _isPasswordVisible ? 'Hide password' : 'Show password',
                   icon: Icon(_isPasswordVisible
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined),
@@ -157,13 +158,12 @@ class _SignupPageState extends State<SignupPage> {
               child: Text.rich(
                 TextSpan(
                   text: 'Already have an account? ',
-                  style: text.bodyMedium
-                      ?.copyWith(color: scheme.onSurfaceVariant),
+                  style:
+                      text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                   children: [
                     TextSpan(
                       text: 'Log in',
-                      style:
-                          text.labelLarge?.copyWith(color: scheme.primary),
+                      style: text.labelLarge?.copyWith(color: scheme.primary),
                       recognizer: TapGestureRecognizer()
                         ..onTap = () => Navigator.pushReplacementNamed(
                             context, MyRoutes.loginRoute),

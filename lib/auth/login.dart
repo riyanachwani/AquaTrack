@@ -109,7 +109,8 @@ class _LoginPageState extends State<LoginPage> {
                 labelText: 'Password',
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
-                  tooltip: _isPasswordVisible ? 'Hide password' : 'Show password',
+                  tooltip:
+                      _isPasswordVisible ? 'Hide password' : 'Show password',
                   icon: Icon(_isPasswordVisible
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined),
@@ -144,13 +145,12 @@ class _LoginPageState extends State<LoginPage> {
               child: Text.rich(
                 TextSpan(
                   text: "New to AquaTrack? ",
-                  style: text.bodyMedium
-                      ?.copyWith(color: scheme.onSurfaceVariant),
+                  style:
+                      text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                   children: [
                     TextSpan(
                       text: 'Create an account',
-                      style:
-                          text.labelLarge?.copyWith(color: scheme.primary),
+                      style: text.labelLarge?.copyWith(color: scheme.primary),
                       recognizer: TapGestureRecognizer()
                         ..onTap = () => Navigator.pushReplacementNamed(
                             context, MyRoutes.signupRoute),

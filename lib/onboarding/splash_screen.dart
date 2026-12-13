@@ -58,15 +58,14 @@ class _SplashScreenState extends State<SplashScreen> {
                   style: text.displaySmall?.copyWith(color: Colors.white)),
               const SizedBox(height: 8),
               Text('Sip by sip, every day',
-                  style: text.bodyLarge?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.8))),
+                  style: text.bodyLarge
+                      ?.copyWith(color: Colors.white.withValues(alpha: 0.8))),
               const SizedBox(height: 48),
               SizedBox(
                 width: 28,
                 height: 28,
                 child: CircularProgressIndicator(
-                    strokeWidth: 3,
-                    color: Colors.white.withValues(alpha: 0.9)),
+                    strokeWidth: 3, color: Colors.white.withValues(alpha: 0.9)),
               ),
             ],
           ),

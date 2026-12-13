@@ -68,7 +68,8 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       log("Profile setup save failed: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text("Couldn't save your details. Check your connection and try again.")));
+            content: Text(
+                "Couldn't save your details. Check your connection and try again.")));
       }
       return false;
     } finally {
@@ -151,7 +152,8 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                             Expanded(
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 250),
-                                margin: const EdgeInsets.symmetric(horizontal: 3),
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 3),
                                 height: 8,
                                 decoration: BoxDecoration(
                                   color: i <= _currentStep
@@ -189,7 +191,9 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
                 child: PrimaryButton(
                   label: isLast ? 'Start tracking' : 'Continue',
-                  icon: isLast ? Icons.check_rounded : Icons.arrow_forward_rounded,
+                  icon: isLast
+                      ? Icons.check_rounded
+                      : Icons.arrow_forward_rounded,
                   accent: isLast,
                   loading: _saving,
                   onPressed: _nextStep,

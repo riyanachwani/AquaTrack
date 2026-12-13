@@ -69,7 +69,8 @@ class AuthService {
       throw const AuthFailure(
           'Your account was created, but saving your profile failed. Please log in again.');
     } catch (_) {
-      throw const AuthFailure('Couldn\'t create your account. Please try again.');
+      throw const AuthFailure(
+          'Couldn\'t create your account. Please try again.');
     }
   }
 
@@ -104,7 +105,8 @@ class AuthService {
     } on FirebaseAuthException catch (e) {
       throw AuthFailure(AuthErrors.message(e.code));
     } catch (_) {
-      throw const AuthFailure('Google sign-in didn\'t finish. Please try again.');
+      throw const AuthFailure(
+          'Google sign-in didn\'t finish. Please try again.');
     }
   }
 
@@ -123,7 +125,8 @@ class AuthService {
       if (e.code == 'user-not-found') return;
       throw AuthFailure(AuthErrors.message(e.code));
     } catch (_) {
-      throw const AuthFailure('Couldn\'t send the reset email. Please try again.');
+      throw const AuthFailure(
+          'Couldn\'t send the reset email. Please try again.');
     }
   }
 

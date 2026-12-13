@@ -23,7 +23,8 @@ class ShareDialog extends StatelessWidget {
       log('Error sharing: $e');
       navigator.pop();
       messenger.showSnackBar(
-        const SnackBar(content: Text("Couldn't open sharing. Please try again.")),
+        const SnackBar(
+            content: Text("Couldn't open sharing. Please try again.")),
       );
     }
   }

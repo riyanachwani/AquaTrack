@@ -80,7 +80,9 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
     if (saved == true && mounted) {
-      messenger.showSnackBar(SnackBar(content: Text('${field[0].toUpperCase()}${field.substring(1)} updated')));
+      messenger.showSnackBar(SnackBar(
+          content:
+              Text('${field[0].toUpperCase()}${field.substring(1)} updated')));
       _reload();
     }
   }
@@ -100,7 +102,8 @@ class _SettingsPageState extends State<SettingsPage> {
               children: [
                 const Text("Couldn't load your settings."),
                 const SizedBox(height: 12),
-                FilledButton(onPressed: _reload, child: const Text('Try again')),
+                FilledButton(
+                    onPressed: _reload, child: const Text('Try again')),
               ],
             ),
           );
@@ -317,8 +320,7 @@ class _SettingsPageState extends State<SettingsPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(value,
-              style: text.bodyMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant)),
+              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
           const SizedBox(width: 6),
           Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
         ],

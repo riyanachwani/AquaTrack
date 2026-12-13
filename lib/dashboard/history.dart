@@ -98,7 +98,8 @@ class _HistoryPageState extends State<HistoryPage> {
             children: [
               _StatTile(
                   label: 'Daily average',
-                  value: '${NumberFormat.decimalPattern().format(average.round())} ml',
+                  value:
+                      '${NumberFormat.decimalPattern().format(average.round())} ml',
                   icon: Icons.water_drop_outlined,
                   color: theme.colorScheme.primary),
               const SizedBox(width: 12),
@@ -114,9 +115,8 @@ class _HistoryPageState extends State<HistoryPage> {
             children: [
               _StatTile(
                   label: 'Best day',
-                  value: best == null
-                      ? '-'
-                      : DateFormat('EEE').format(best.day),
+                  value:
+                      best == null ? '-' : DateFormat('EEE').format(best.day),
                   icon: Icons.emoji_events_outlined,
                   color: theme.colorScheme.tertiary),
               const SizedBox(width: 12),
@@ -143,7 +143,8 @@ class _WeekChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final maxValue = days.fold<double>(target, (m, d) => d.totalMl > m ? d.totalMl : m);
+    final maxValue =
+        days.fold<double>(target, (m, d) => d.totalMl > m ? d.totalMl : m);
     const chartHeight = 180.0;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),

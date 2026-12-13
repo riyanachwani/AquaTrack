@@ -118,11 +118,10 @@ class _HeroRing extends StatelessWidget {
                 const Icon(Icons.water_drop_rounded,
                     color: Colors.white, size: 36),
                 Text('68%',
-                    style:
-                        text.displaySmall?.copyWith(color: Colors.white)),
+                    style: text.displaySmall?.copyWith(color: Colors.white)),
                 Text('of today\'s goal',
-                    style: text.bodySmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.8))),
+                    style: text.bodySmall
+                        ?.copyWith(color: Colors.white.withValues(alpha: 0.8))),
               ],
             ),
           ),

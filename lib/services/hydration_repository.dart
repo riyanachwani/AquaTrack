@@ -39,7 +39,8 @@ abstract class HydrationRepository {
   Future<List<Item>> loadToday();
 
   /// Saves a drink and returns it with its new id.
-  Future<Item> addDrink(Item item, {required double newTotal, required double target});
+  Future<Item> addDrink(Item item,
+      {required double newTotal, required double target});
 
   Future<void> deleteDrink(Item item,
       {required double newTotal, required double target});
@@ -49,7 +50,8 @@ abstract class HydrationRepository {
 }
 
 class FirestoreHydrationRepository implements HydrationRepository {
-  FirestoreHydrationRepository({FirebaseAuth? auth, FirebaseFirestore? firestore})
+  FirestoreHydrationRepository(
+      {FirebaseAuth? auth, FirebaseFirestore? firestore})
       : _authOverride = auth,
         _firestoreOverride = firestore;
 
